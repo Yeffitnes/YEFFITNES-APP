@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { useArchive, useExercises, useSaveExercise, type Ex } from "@/lib/queries";
+import { useDeleteExercise, useExerciseUsage, useExercises, useSaveExercise, type Ex } from "@/lib/queries";
+import { DeleteConfirm } from "./DeleteConfirm";
 import { useWorkspaceId } from "@/components/Providers";
 import { Modal, Skeleton } from "@/components/ui/Modal";
 import { CatalogTop } from "./CatalogTop";
@@ -89,14 +90,14 @@ function FilterDrop({ label, value, opts, onPick }: { label: string; value: stri
   );
 }
 function ExerciseModal({ ex, onClose }: { ex: Ex | null; onClose: () => void }) {
-  const save = useSaveExercise(useWorkspaceId()), archive = useArchive("exercises"), all = useExercises().data ?? [];
+  const save = useSaveExercise(useWorkspaceId()), del = useDeleteExercise(), all = useExercises().data ?? [];
   // Sustitutos (0044): hasta 2 ejercicios que el cliente puede usar si la máquina está ocupada. Sin la 0044 corrida, el campo no sale.
   const altsOn = all.some((e) => e.alts !== undefined), [alts, setAlts] = useState<string[]>(ex?.alts ?? []);
   const [v, setV] = useState({ name: ex?.name ?? "", category: ex?.category ?? "other", muscle: ex?.muscle ?? "", equipment: ex?.equipment ?? "", difficulty: ex?.difficulty ?? 1, instructions: ex?.instructions ?? "", image: ex?.image ?? null as string | null, sets: ex ? (ex.suggSets ? String(ex.suggSets) : "") : "3", reps: ex ? ex.suggReps ?? "" : "15-20" });   // nuevo: el estándar de Yeff (22-nov)
   const ws = useWorkspaceId(), [up, setUp] = useState(false);
   const uploaded = isBunnyRef(ex?.videoRef), [video, setVideo] = useState(() => initVideoSrc(uploaded ? null : ex?.videoRef, uploaded));
   const pickImg = async (f: File | null) => { if (!f) return; setErr(""); setUp(true); try { set({ image: await uploadExerciseImage(ws, f) }); } catch { setErr("No pudimos subir la imagen. Prueba con otra foto (JPG o PNG)."); } finally { setUp(false); } };
-  const [err, setErr] = useState(""), [confirm, setConfirm] = useState(false);
+  const [err, setErr] = useState("");
   const set = (p: Partial<typeof v>) => setV({ ...v, ...p });
   const submit = () => {
     if (!v.name.trim()) return setErr("Escribe el nombre del ejercicio.");
@@ -136,11 +137,16 @@ function ExerciseModal({ ex, onClose }: { ex: Ex | null; onClose: () => void }) 
       {F("Instrucciones (opcional)", <textarea value={v.instructions} onChange={(e) => set({ instructions: e.target.value })} />)}
       {err && <p role="alert" style={{ color: "var(--danger)", fontSize: 12.5, marginTop: 12 }}>{err}</p>}
       <div className="modal-actions"><button className="modal-btn ghost" onClick={onClose}>Cancelar</button><button className="modal-btn primary" disabled={save.isPending} onClick={submit}>{save.isPending ? "Guardando…" : "Guardar"}</button></div>
-      {ex && (confirm
-        ? <div className="modal-actions"><button className="modal-btn ghost" onClick={() => setConfirm(false)}>No archivar</button><button className="modal-btn danger" disabled={archive.isPending} onClick={() => archive.mutate(ex.id, { onSuccess: onClose })}>Sí, archivar</button></div>
-        : <button className="modal-cap-hint" style={{ background: "none", border: 0, textDecoration: "underline", cursor: "pointer", color: "var(--danger)" }} onClick={() => setConfirm(true)}>Archivar este ejercicio</button>)}
+      {/* 10-dic: "Eliminar" de verdad (antes "Archivar"). Dice en qué rutinas y planes está, porque se quita de ahí también. */}
+      {ex && <div className="ex-del"><DeleteConfirm label="Eliminar ejercicio" busy={del.isPending} onConfirm={() => del.mutate(ex.id, { onSuccess: onClose })} message={<ExUsageText id={ex.id} name={ex.name} />} /></div>}
     </Modal>
   );
+}
+function ExUsageText({ id, name }: { id: string; name: string }) {
+  const u = useExerciseUsage(id).data, parts: string[] = [];
+  if (u?.routines) parts.push(`${u.routines} ${u.routines === 1 ? "rutina" : "rutinas"}`);
+  if (u?.clients) parts.push(`el plan de ${u.clients} ${u.clients === 1 ? "cliente" : "clientes"}`);
+  return <>¿Eliminar <b>{name}</b>? {!u ? "Revisando dónde está…" : parts.length ? `Está en ${parts.join(" y en ")}: se quita de ahí también.` : "No está en ninguna rutina ni plan."} El historial de entrenos no se pierde.</>;
 }
 // Elegir 1 o 2 sustitutos: primero los del mismo músculo. Elegidos: chips en negro con brillo rojo y una × para quitarlos.
 function AltPicker({ all, self, muscle, value, onChange }: { all: Ex[]; self: string | null; muscle: string; value: string[]; onChange: (v: string[]) => void }) {

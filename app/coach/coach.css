@@ -1646,3 +1646,24 @@ html{scroll-behavior:smooth;}
 .ss-note{font-size:11.5px;color:rgba(255,255,255,.5);margin:8px 0 0;padding-top:10px;border-top:1px solid rgba(255,255,255,.08)}
 .ss-card .cal-add-two{gap:6px}
 @media (max-width:760px){.ss-row{flex-wrap:wrap}.ss-acts{width:100%;justify-content:flex-start;padding-left:64px}}
+/* 10-dic: borrar con un toque y confirmación en el mismo lugar (DeleteConfirm) */
+.del-btn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:11px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;background:none;transition:background .15s,border-color .15s}
+.del-btn.light{color:var(--accent);border:1px solid rgba(212,26,64,.28)}
+.del-btn.light:hover{background:rgba(212,26,64,.06)}
+.del-btn.dark{color:#fff;border:1px solid rgba(247,37,75,.55);background:rgba(247,37,75,.10)}
+.del-btn.dark:hover{background:rgba(247,37,75,.18)}
+.del-ask{border-radius:14px;padding:12px 14px;animation:del-in .18s ease-out}
+@keyframes del-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.del-ask p{margin:0 0 10px;font-size:13px;line-height:1.5}
+.del-ask.light{background:rgba(212,26,64,.05);border:1px solid rgba(212,26,64,.25)}
+.del-ask.light p{color:var(--text)}
+.del-ask.dark{background:rgba(10,9,16,.55);border:1px solid rgba(247,37,75,.5);box-shadow:0 10px 30px -14px rgba(247,37,75,.6)}
+.del-ask.dark p{color:rgba(255,255,255,.88)}
+.del-ask-acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.del-no,.del-yes{height:36px;padding:0 14px;border-radius:11px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.del-ask.light .del-no{background:var(--paper);border:1px solid var(--line);color:var(--text)}
+.del-ask.dark .del-no{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);color:#fff}
+.del-yes{border:0;color:#fff;background:linear-gradient(135deg,var(--neon,#F7254B),var(--accent));box-shadow:0 8px 18px -10px rgba(247,37,75,.9)}
+.del-no:disabled,.del-yes:disabled{opacity:.6;cursor:default}
+.ex-del{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.tp-del{margin-top:12px}

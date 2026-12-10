@@ -80,6 +80,30 @@ export function useSetPlan() {
 // file (0057): vídeo elegido en el celular; se sube en segundo plano al guardar y, al terminar, reemplaza al vídeo anterior.
 // keepUploaded: dejar el vídeo subido que ya tenía (no tocar video_ref).
 export type ExerciseInput = { id?: string; name: string; category: string; muscle: string; equipment: string; difficulty: number; instructions: string; videoRef: string | null; image?: string | null; suggSets?: number | null; suggReps?: string | null; alts?: string[]; file?: File | null; keepUploaded?: boolean };
+// 10-dic (pedido de Cristian): eliminar de verdad (antes solo se archivaba). 0065: lo quita de rutinas y planes y lo borra.
+export const useExerciseUsage = (id: string | null) => useQuery({ queryKey: ["ex-usage", id], enabled: !!id, staleTime: 0, queryFn: async () => {
+  const { data, error } = await db().rpc("exercise_usage", { p_ex: id }); if (error) throw error;
+  const r = (data as { routines: number; plans: number; clients: number }[])[0]; return r ?? { routines: 0, plans: 0, clients: 0 };
+} });
+export function useDeleteExercise() {
+  const qc = useQueryClient(), toast = useToast();
+  return useMutation({
+    mutationFn: async (id: string) => { const { error } = await db().rpc("delete_exercise", { p_ex: id }); if (error) throw error; },
+    onSuccess: () => toast("Ejercicio eliminado"),
+    onError: () => toast("No pudimos eliminarlo. Inténtalo de nuevo.", true),
+    onSettled: () => { qc.invalidateQueries({ queryKey: KEYS.exercises }); qc.invalidateQueries({ queryKey: KEYS.routines }); qc.invalidateQueries({ queryKey: ["plans-of"] }); },
+  });
+}
+// 10-dic: borrar el plan de entrenamiento de un cliente (sus días y ejercicios). El historial de entrenos queda.
+export function useDeletePlan(clientId: string) {
+  const qc = useQueryClient(), toast = useToast();
+  return useMutation({
+    mutationFn: async (planId: string) => { const { error, count } = await db().from("training_plans").delete({ count: "exact" }).eq("id", planId); if (error) throw error; if (!count) throw new Error("not_deleted"); },
+    onSuccess: () => toast("Plan borrado"),
+    onError: () => toast("No pudimos borrar el plan. Inténtalo de nuevo.", true),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["plans-of", clientId] }),
+  });
+}
 export function useSaveExercise(workspaceId: string) {
   const qc = useQueryClient(), toast = useToast(), upload = useBackgroundUpload();
   return useMutation({

@@ -2,7 +2,7 @@
 import { useVideoPick } from "@/components/ui/useVideoPick";
 import { Icon } from "@/components/ui/Icon";
 import { useRef, useState } from "react";
-import { useAssignDay, useClearDay, useCreatePlan, useExercises, useRoutines, useSetDayVideo, assignDayVideo, useSetItem, useSetPlanWeeks, useTrainingPlans, type ItemPatch, type PlanDay, type PlanItem } from "@/lib/queries";
+import { useAssignDay, useClearDay, useCreatePlan, useDeletePlan, useExercises, useRoutines, useSetDayVideo, assignDayVideo, useSetItem, useSetPlanWeeks, useTrainingPlans, type ItemPatch, type PlanDay, type PlanItem } from "@/lib/queries";
 import { ExPic } from "@/components/ExPic";
 import { BunnyModal } from "@/components/ui/BunnyModal";
 import { VideoModal } from "@/components/portal/VideoModal";
@@ -15,6 +15,7 @@ import Link from "next/link";
 import { Guide } from "@/components/portal/Guide";
 import { useApplyProgram, usePrograms, useSaveProgram } from "@/lib/extras";
 import { RoutineModal } from "./RoutinesView";
+import { DeleteConfirm } from "./DeleteConfirm";
 const DAYS = ["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"];
 const DAYS_LONG = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 const fmt = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" });
@@ -28,7 +29,7 @@ export function TrainingTab({ clientId, clientName }: { clientId: string; client
   const [day, setDay] = useState(today), [weekSel, setWeekSel] = useState<number | null>(null);
   const [prog, setProg] = useState(false);
   const [hist, setHist] = useState(false), [newPlan, setNewPlan] = useState(false), [buildSel, setBuild] = useState<boolean | null>(null), [assign, setAssign] = useState(false);
-  const weeksM = useSetPlanWeeks(clientId);
+  const weeksM = useSetPlanWeeks(clientId), delPlan = useDeletePlan(clientId);
   // 22-nov: crear una rutina desde un día (queda en Rutinas y se asigna a ese día), guardar un día como rutina y la semana como programa.
   const exs = useExercises(), assignNew = useAssignDay(clientId), [creating, setCreating] = useState<number | null>(null), [asRoutine, setAsRoutine] = useState(false), [asProgram, setAsProgram] = useState(false);
   if (isPending) return <Skeleton rows={2} />;
@@ -65,6 +66,9 @@ export function TrainingTab({ clientId, clientName }: { clientId: string; client
             <div><b>{mins ? `${mins}′` : "—"}</b><span>minutos por semana</span></div>
             <div><b>{cycle}</b><span>{cycle === 1 ? "semana que se repite" : "semanas distintas"}</span></div>
           </div>
+          {/* 10-dic (pedido de Cristian): borrar el plan actual con un toque y una confirmación. */}
+          <DeleteConfirm tone="dark" className="tp-del" label="Borrar plan" busy={delPlan.isPending} onConfirm={() => delPlan.mutate(active.id)}
+            message={<>¿Borrar el plan <b>{active.name}</b> de {first}? Se quitan sus días y ejercicios{cycle > 1 ? ` de las ${cycle} semanas` : ""}. Su historial de entrenos no se pierde y después puedes armarle uno nuevo.</>} />
           {hist && <div className="tp-hist">{past.map((p) => <div key={p.id}><span>{p.name}</span><small>Finalizado · {fmt(p.startsOn)}{p.endsOn ? ` – ${fmt(p.endsOn)}` : ""}</small></div>)}</div>}
         </>) : (
           <div className="tp-empty">
@@ -207,7 +211,7 @@ function NewPlan({ clientId, hasActive, onClose }: { clientId: string; hasActive
   const create = useCreatePlan(clientId), [name, setName] = useState(""), [err, setErr] = useState("");
   const go = () => { if (!name.trim()) return setErr("Ponle un nombre al plan."); create.mutate(name.trim(), { onSuccess: onClose }); };
   return (
-    <Modal title="Crear nuevo plan" sub={hasActive ? "El plan actual pasará a “Finalizado” y este será el activo. Después eliges la rutina de cada día en “Arma la semana”." : "Después eliges la rutina de cada día en “Arma la semana”, todos a la vista."} onClose={onClose}>
+    <Modal title="Crear nuevo plan" sub={hasActive ? "El plan actual pasa a “Planes anteriores” (no se borra; para borrarlo usa “Borrar plan”) y este será el activo. Después eliges la rutina de cada día en “Arma la semana”." : "Después eliges la rutina de cada día en “Arma la semana”, todos a la vista."} onClose={onClose}>
       <div className="modal-field"><label>Nombre del plan</label><input aria-label="Nombre del plan" autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && go()} placeholder="Ej. Fuerza — semana 1" /></div>
       {err && <p role="alert" style={{ color: "var(--danger)", fontSize: 12.5, marginTop: 10 }}>{err}</p>}
       <div className="modal-actions"><button className="modal-btn ghost" onClick={onClose}>Cancelar</button><button className="modal-btn primary" disabled={create.isPending} onClick={go}>{create.isPending ? "Creando…" : "Crear plan"}</button></div>
@@ -268,7 +272,7 @@ function ProgramModal({ clientId, first, hasActive, onClose, onDone }: { clientI
   const q = usePrograms(), apply = useApplyProgram(clientId), [sel, setSel] = useState("");
   const p = q.data?.find((x) => x.id === sel);
   return (
-    <Modal title={`Asignar programa a ${first}`} sub={hasActive ? "Se crea un plan nuevo con toda la semana; el plan actual pasa a “Finalizado” (su historial no se pierde)." : "Se crea su plan con toda la semana armada."} onClose={onClose}>
+    <Modal title={`Asignar programa a ${first}`} sub={hasActive ? "Se crea un plan nuevo con toda la semana; el plan actual pasa a “Planes anteriores” (no se borra; para borrarlo usa “Borrar plan”)." : "Se crea su plan con toda la semana armada."} onClose={onClose}>
       {q.isPending ? <Skeleton rows={2} /> : q.data === null ? <p style={{ fontSize: 14, color: "var(--text-dim)", marginTop: 14 }}>Los programas se activan cuando se corra la migración 0043.</p>
         : !q.data?.length ? <p style={{ fontSize: 14, color: "var(--text-dim)", marginTop: 14 }}>Aún no tienes programas. <Link href="/coach/catalogo/programas" style={{ color: "var(--accent)", fontWeight: 700 }}>Crear uno en Catálogo → Programas</Link></p>
         : <div style={{ marginTop: 14, maxHeight: 320, overflowY: "auto" }}>{q.data.map((x) => (

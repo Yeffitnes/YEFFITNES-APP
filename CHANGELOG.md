@@ -1,4 +1,18 @@
 # CHANGELOG
+## 2026-12-10 - Borrar el plan de un cliente y eliminar ejercicios (en vez de archivar)
+Pedido de Cristian.
+- **Borrar plan** (`components/coach/TrainingTab.tsx`, `useDeletePlan` en `lib/queries.ts`):
+  - En la cabecera del plan, en la ficha del cliente (Entrenamiento). Un toque muestra, en el mismo lugar, qué se borra (días y ejercicios, todas las semanas) y que el historial de entrenos no se pierde. "Sí, eliminar" lo borra y queda "todavía no tiene plan", listo para armar otro.
+  - No necesita migración: el coach ya podía borrar `training_plans` y lo demás se va en cascada. `workout_logs` y `set_logs` se conservan, "sin día".
+  - Los textos de "Plan vacío nuevo" y "Asignar programa" ahora aclaran que el plan anterior no se borra, solo pasa a "Planes anteriores".
+- **Eliminar ejercicio** (migración **0065**: `exercise_usage` y `delete_exercise`; `components/coach/ExercisesView.tsx`):
+  - "Eliminar ejercicio" reemplaza a "Archivar". Antes de confirmar dice en cuántas rutinas y en el plan de cuántos clientes está, porque se quita de ahí también. Lo borra de verdad.
+  - El historial de series no se pierde: guarda el nombre del ejercicio.
+  - Solo el coach de su espacio puede hacerlo.
+- Control compartido `components/coach/DeleteConfirm.tsx` (botón discreto en rojo y confirmación en el mismo lugar, versión clara y oscura; estilos `.del-*` en `app/coach/coach.css`).
+- Pruebas: `supabase/tests/rls_delete_exercise_plan.sql` (en `run_local.sh`) y `tests/e2e/delete_plan_exercise.js` (en `all.sh`).
+Revertir: `git revert` de este commit. En Supabase: `drop function delete_exercise(uuid); drop function exercise_usage(uuid);`.
+
 ## 2026-11-23 - Landing: imagen propia al compartir el enlace
 Pedido de Cristian: que el enlace de la landing no muestre la imagen de la app. Ahora la vista previa (WhatsApp, iMessage, Facebook, etc.) es `public/landing/og.jpg`: el titular "Entrena con plan. Mide cada serie. Mira cómo cambias." con el logo y la escena de Progreso del personaje. Va en `app/landing/page.tsx` (openGraph y twitter); la plantilla para regenerarla está en `tools/landing/og/`. El resto de la app sigue con su imagen de siempre.
 Revertir: `git revert` de este commit.
