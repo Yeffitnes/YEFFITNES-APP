@@ -32,7 +32,7 @@ const step = async (name, fn) => { try { const r = await fn(); log("OK  ", name,
     await c.getByRole("button", { name: "Guardar corrección" }).click(); await c.waitForTimeout(1500);
     if (await c.getByRole("button", { name: /Corregir/ }).count()) throw new Error("sigue ofreciendo corregir"); return (await c.locator(".fold-card").innerText()).replace(/\n/g, " | ").slice(0, 140);
   });
-  await step("nutrición: marcar Desayuno", async () => { await c.locator(".meal-row", { hasText: "Desayuno" }).first().click(); await c.waitForTimeout(1000); });
+  await step("nutrición: marcar Desayuno", async () => { await c.getByRole("tab", { name: /Nutrición/ }).click(); await c.waitForTimeout(300); await c.locator(".meal-row", { hasText: "Desayuno" }).first().click(); await c.waitForTimeout(1000); });
   await c.screenshot({ path: `${S}/f_camila_hoy.png`, fullPage: true });
   // Agenda: reservar y cancelar dentro de los 10 min
   await c.goto("http://localhost:3000/inicio/agenda", { waitUntil: "networkidle" });

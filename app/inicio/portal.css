@@ -1521,3 +1521,41 @@ html{overflow-x:hidden; max-width:100%;} body{overflow-x:clip; max-width:100%;}
 .sess-soon-btn svg{stroke:currentColor}
 .sess-soon-btn.ghost{color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16)}
 @media (max-width:420px){.sess-soon{flex-wrap:wrap}.sess-soon-acts{width:100%;padding-left:50px}}
+/* 16-dic: "Tu plan de hoy" (TodayPlan) es lo primero de Hoy: Entrenamiento y Nutrición en dos botones grandes con su estado */
+.tdp{margin:0 0 18px}
+.tdp-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px}
+.tdp-eyebrow{font-family:var(--font-mono),monospace;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-dim)}
+.tdp-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.tdp-tab{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;min-height:64px;padding:10px 12px;border-radius:16px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.tdp-tab:hover:not(.on){border-color:rgba(10,9,16,.25)}
+.tdp-ic{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:11px;background:var(--surface);color:var(--ink)}
+.tdp-txt{min-width:0;display:grid;line-height:1.2}
+.tdp-txt b{font-family:var(--font-display),sans-serif;font-size:15px}
+.tdp-txt small{font-size:12px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.tdp-tab.on{color:#fff;border-color:rgba(247,37,75,.7);background:radial-gradient(240px 140px at 0% 0%,rgba(247,37,75,.42),transparent 62%),var(--ink);box-shadow:0 12px 26px -16px rgba(247,37,75,.85)}
+.tdp-tab.on .tdp-ic{background:rgba(255,255,255,.09);color:#fff}
+.tdp-tab.on .tdp-ic svg{stroke:var(--neon)}
+.tdp-tab.on .tdp-txt small{color:rgba(255,255,255,.7)}
+.tdp-tab.done .tdp-ic{background:linear-gradient(135deg,var(--neon),var(--rose));color:#fff}
+.tdp-tab.done .tdp-ic svg{stroke:#fff}
+.tdp-bar{position:absolute;left:12px;right:12px;bottom:6px;height:3px;border-radius:3px;background:rgba(10,9,16,.08)}
+.tdp-tab.on .tdp-bar{background:rgba(255,255,255,.12)}
+.tdp-bar>i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--neon),var(--rose))}
+.tdp-panel>.card,.tdp-panel>div>.card{margin-bottom:0}
+.tdp-panel .card-routine,.tdp-panel .card-nutrition{margin-top:0}
+@media (min-width:900px){.tdp-tabs{max-width:620px}.tdp-tab{min-height:68px}}
+/* Avisos: una línea arriba del plan y la sección "Para ti" debajo */
+.av-bar{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:9px 14px;border-radius:13px;border:1px solid rgba(212,26,64,.22);background:rgba(212,26,64,.05);color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:left}
+.av-bar em{margin-left:auto;font-style:normal;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--accent)}
+.av-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--neon);box-shadow:0 0 8px rgba(247,37,75,.8)}
+.av-sec{scroll-margin-top:90px;margin:0 0 6px}
+.av-sec:has(.qrows:empty){display:none}
+.av-h{font-family:var(--font-mono),monospace;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-dim);margin:0 2px 8px}
+.tdp,.tdp-panel{scroll-margin-top:90px}
+/* 16-dic: cabecera de Hoy más baja en el celular para que "Tu plan de hoy" quede a la vista: los 4 chips en una fila de 4 */
+@media (max-width:560px){
+  .dh-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .dh-chip{flex-direction:column;justify-content:center;height:auto;min-height:50px;padding:7px 2px;border-radius:13px;font-size:11.5px;gap:5px;white-space:nowrap}
+  .dh-chip i{width:16px;height:16px}
+  .day-hero .streak-strip{margin-top:12px;padding-top:12px}
+}

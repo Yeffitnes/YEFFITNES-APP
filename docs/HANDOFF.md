@@ -149,6 +149,8 @@ Selector de galería sin conversión en iPhone (`accept` con tipos concretos, ex
 Lo lento al elegir un vídeo de cámara en iPhone es la **conversión del propio iPhone** antes de que la app reciba el archivo; la app no puede acelerarlo. Recomendación para clientes: "Grabar ahora" dentro de la app, o ajustes de cámara 1080p/30 y formato "Más compatible".
 
 ## 8b. Dónde quedamos (22-nov): LEE ESTO PRIMERO en un chat nuevo
+**16-dic: Hoy reorganizado.** Lo primero es "Tu plan de hoy" (`TodayPlan`: Entrenamiento y Nutrición en pestañas con su estado); los avisos van en "Para ti" (#para-ti) con una línea arriba que dice cuántos hay (sección `#para-ti`; ojo: `#avisos` es la fila de avisos de Yeff, no la sección). Las dos pestañas quedan montadas (se oculta la otra con `hidden`) para no perder el cronómetro ni lo escrito.
+
 **10-dic: borrar plan y eliminar ejercicio.** "Borrar plan" en la cabecera del plan de la ficha y "Eliminar ejercicio" (antes "Archivar"), con confirmación en el mismo lugar (`DeleteConfirm`). Eliminar ejercicio necesita la migración **0065**. Próxima migración: **0066**. Cristian iba a borrar todos los ejercicios de su base (le di un SQL con respaldo en tablas `respaldo_20261210_*`); no se sabe si lo corrió.
 
 **23-nov: landing rehecha** (`/landing`): portada con titular grande y el dibujo de la sentadilla, desfile de los dibujos de ejercicios, sección de progreso con capturas reales (semana a semana y resumen), agenda con los avisos y el calendario, y ecosistema con dibujos en vez de muñequitos. Capturas del celular actualizadas. Para volver a capturar: `tools/landing/capture.sh` (ver su cabecera).

@@ -1,4 +1,31 @@
 # CHANGELOG
+## 2026-12-16 - Hoy: "Tu plan de hoy" primero, con Entrenamiento y Nutrición en pestañas
+Pedido de Cristian: que el cliente, al entrar, vea primero su entrenamiento y su nutrición (antes quedaban abajo, después de los avisos), en botones como en Mi plan, sin que se pierdan los avisos de Yeff.
+- **Orden nuevo de Hoy** (`components/portal/HoyView.tsx`):
+  1. Saludo (cabecera).
+  2. Una línea "Tienes N avisos para ti · Ver" (solo si hay).
+  3. **Tu plan de hoy.**
+  4. "Para ti": la sesión de hoy o mañana, lo que Yeff te dejó, el resumen semanal, sus avisos, respuestas y cancelaciones, y los anuncios.
+  5. Reporte, día completo, vídeo de la semana.
+  6. Próxima sesión, objetivo, hábitos y progreso.
+- **Tu plan de hoy** (`components/portal/TodayPlan.tsx`, estilos `.tdp-*` en `app/inicio/portal.css`):
+  - Dos botones grandes, **Entrenamiento** y **Nutrición**, con su estado ("0 de 5 ejercicios", "1 de 5 comidas", "Completada", "Hoy descansas", "Yeff la está armando") y una barrita de avance. El elegido va oscuro con borde rojo fino.
+  - Debajo, la misma rutina interactiva y la misma lista de comidas de siempre. Las dos quedan cargadas: al cambiar de pestaña no se pierde el ejercicio abierto, el descanso ni lo escrito.
+  - Abre en Entrenamiento. Si el entreno ya está hecho o es día de descanso, abre en Nutrición.
+  - Los chips de la cabecera, las notificaciones y los enlaces `#rutina` y `#nutricion` cambian a la pestaña que toca.
+- **Avisos:** la línea de arriba cuenta lo que de verdad se muestra en "Para ti" y lleva ahí con un toque. "Para ti" no aparece si no hay avisos.
+- En el celular, los 4 chips de la cabecera ("Tu día") quedan en una sola fila de 4 para que el plan se vea sin bajar.
+- La tarjeta de comidas dice "Comidas de hoy" (antes repetía "Tu plan de hoy"). Ícono nuevo de plato (`food` en `components/ui/Icon.tsx`).
+- Los estados y la pestaña inicial se deciden después de abrir: sin eso, React avisaba que el texto del servidor no coincidía y redibujaba la pantalla (lo detectó la prueba).
+- La sección de avisos es `#para-ti` (`#avisos` ya era la fila de avisos de Yeff).
+- Prueba nueva: `tests/e2e/today_plan.js` (en `all.sh`).
+- Pruebas ajustadas:
+  - `flows.js` y `offline2.js`: tocan la pestaña Nutrición antes de marcar una comida.
+  - `plan_weeks.js`: compara con el catálogo de antes de editar, no con "3|10" fijo, que cambió con la 0064.
+  - `ficha_design.js`: elige el día de descanso y el día con rutina según la base, que depende del día de hoy; fallaba los miércoles.
+- Revisión completa (`all.sh`) pasada.
+Revertir: `git revert` de este commit.
+
 ## 2026-12-10 - Borrar el plan de un cliente y eliminar ejercicios (en vez de archivar)
 Pedido de Cristian.
 - **Borrar plan** (`components/coach/TrainingTab.tsx`, `useDeletePlan` en `lib/queries.ts`):

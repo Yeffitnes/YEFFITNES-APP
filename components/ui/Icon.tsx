@@ -16,6 +16,7 @@ const PATHS = {
   send: <><path d="M16.5 3.5L8.6 11.4" /><path d="M16.5 3.5l-5 13-2.9-5.1-5.1-2.9 13-5z" /></>,
   clock: <><circle cx="10" cy="10" r="6.6" /><path d="M10 6.4V10l2.5 1.6" /></>,
   dumbbell: <><path d="M6 7v6M14 7v6M3.5 8.5v3M16.5 8.5v3M6 10h8" /></>,
+  food: <><path d="M3.5 10h13a6.5 6.5 0 0 1-13 0z" /><path d="M7 16.2h6M8 6.8c0-1 1-1.4 1-2.4M11.5 6.8c0-1 1-1.4 1-2.4" /></>,   // plato (16-dic)
   chart: <path d="M4.5 15.5v-4.5M10 15.5V5.5M15.5 15.5V8.5" />,
   calendar: <><rect x="3.2" y="4.2" width="13.6" height="12.3" rx="2.5" /><path d="M3.2 8h13.6M6.8 2.8v3M13.2 2.8v3" /></>,
   image: <><rect x="3.2" y="4.2" width="13.6" height="11.6" rx="2.2" /><circle cx="7.6" cy="8.4" r="1.4" /><path d="M3.6 14l4-3.8 3 2.8 2.2-2 3.6 3.2" /></>,

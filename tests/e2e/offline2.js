@@ -11,6 +11,7 @@ let fails = 0; const step = async (n, fn) => { try { console.log("OK  ", n, (awa
   await step("sin señal: agua +1, pasos 4200, marcar una comida y enviar el reporte de texto", async () => {
     const h = c.locator("#habitos"); await h.scrollIntoViewIfNeeded(); await h.getByRole("button", { name: "Un vaso más" }).click(); await c.waitForTimeout(300);
     await h.getByLabel("Pasos de hoy").fill("4200"); await h.getByLabel("Pasos de hoy").press("Enter"); await c.waitForTimeout(300);
+    await c.getByRole("tab", { name: /Nutrición/ }).click(); await c.waitForTimeout(300);   // 16-dic: la nutrición va en su pestaña
     await c.locator(".meal-check-btn").first().click(); await c.waitForTimeout(400);
     const r = c.locator("#reporte"); await r.scrollIntoViewIfNeeded(); const head = r.locator(".qrow-head"); if ((await head.getAttribute("aria-expanded")) === "false") await head.click();
     await r.getByLabel("Comentario del día").fill("Entrené sin señal"); await r.getByRole("button", { name: "Enviar reporte" }).click(); await c.waitForTimeout(800);

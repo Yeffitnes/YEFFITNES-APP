@@ -49,6 +49,7 @@ const step = async (n, fn) => { try { console.log("OK  ", n, (await fn()) ?? "")
     await j.screenshot({ path: `${S}/pw_ficha.png`, fullPage: true }); return sql(`select cycle_weeks from training_plans where client_id='${CA}' and status='active'`) + " semanas";
   });
   await step("ficha: series, repeticiones, descanso y peso se guardan solo para este cliente", async () => {
+    const catBefore = sql(`select ti.sets||'|'||ti.reps from template_items ti join routine_templates t on t.id=ti.template_id where t.name='Funcional' order by ti.position limit 1`);   // 16-dic: antes se esperaba "3|10" fijo; desde la 0064 el catálogo está en 3|15-20
     const row = j.locator(".tp-item").first(), name = (await row.locator("b").innerText()).trim();
     await row.getByLabel(`Series de ${name}`).fill("5"); await row.getByLabel(`Repeticiones de ${name}`).click();
     await row.getByLabel(`Repeticiones de ${name}`).fill("6-8"); await row.getByLabel(`Descanso de ${name} en segundos`).click();
@@ -56,7 +57,7 @@ const step = async (n, fn) => { try { console.log("OK  ", n, (await fn()) ?? "")
     await row.getByLabel(`Peso objetivo de ${name} en kilos`).fill("22.5"); await j.locator(".tp-dayc-name").click(); await j.waitForTimeout(1500);
     const r = sql(`select pi.sets||'|'||pi.reps||'|'||pi.rest_seconds||'|'||pi.target_weight from plan_items pi join plan_days pd on pd.id=pi.plan_day_id join training_plans tp on tp.id=pd.plan_id where tp.client_id='${CA}' and tp.status='active' and pd.week=2 and pd.weekday=1 order by pi.position limit 1`);
     if (r !== "5|6-8|75|22.50") throw new Error(r);
-    const cat = sql(`select ti.sets||'|'||ti.reps from template_items ti join routine_templates t on t.id=ti.template_id where t.name='Funcional' order by ti.position limit 1`); if (cat !== "3|10") throw new Error("cambió el catálogo: " + cat);
+    const cat = sql(`select ti.sets||'|'||ti.reps from template_items ti join routine_templates t on t.id=ti.template_id where t.name='Funcional' order by ti.position limit 1`); if (cat !== catBefore) throw new Error(`cambió el catálogo: ${catBefore} → ${cat}`);
     await j.reload({ waitUntil: "networkidle" }); return r;
   });
   await step("ficha: + Semana 3 (copia de la 2)", async () => {

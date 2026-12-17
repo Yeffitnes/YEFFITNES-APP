@@ -49,7 +49,7 @@ export function NutritionTodayCard({ cid, features, name }: { cid: string; featu
   useFocusAnchor("nutricion", () => setUnfold(true));
   if (!has) return <div className="card-nutrition"><FeatureGate features={features} feature="nutrition" name={name}><span /></FeatureGate></div>;
   // Cargando: esqueleto (antes decía "Tu coach todavía no publica tu plan de nutrición" mientras cargaba, aunque sí lo tuviera).
-  if (isPending && cid) return <div id="nutricion" className="card card-nutrition"><div className="card-tag">Tu plan de hoy</div><div className="card-title" style={{ fontSize: 15 }}>Nutrición</div><div className="sk" style={{ height: 90, marginTop: 12 }} /></div>;
+  if (isPending && cid) return <div id="nutricion" className="card card-nutrition"><div className="card-tag">Comidas de hoy</div><div className="card-title" style={{ fontSize: 15 }}>Nutrición</div><div className="sk" style={{ height: 90, marginTop: 12 }} /></div>;
   const meals = data ? [...data.meals.filter((m) => m.weekday === null), ...data.meals.filter((m) => m.weekday === wd)] : [];
   if (data === null) return <div className="card-nutrition"><PlanWait kind="nutrition" /></div>;
   // Todas las comidas marcadas: se pliega en un resumen y se despliega con un toque (pedido de Cristian, 27-oct).
@@ -64,7 +64,7 @@ export function NutritionTodayCard({ cid, features, name }: { cid: string; featu
       </button>
     </div>);
   return (
-    <div id="nutricion" className={`card card-nutrition${allDone ? " fold-open" : ""}`}>{allDone && <button type="button" className="fold-close" onClick={() => setUnfold(false)}>Plegar <Icon name="up" size={13} /></button>}<div className="card-tag">Tu plan de hoy</div><div className="card-title" style={{ fontSize: 15 }}>Nutrición</div>
+    <div id="nutricion" className={`card card-nutrition${allDone ? " fold-open" : ""}`}>{allDone && <button type="button" className="fold-close" onClick={() => setUnfold(false)}>Plegar <Icon name="up" size={13} /></button>}<div className="card-tag">Comidas de hoy</div><div className="card-title" style={{ fontSize: 15 }}>Nutrición</div>
       {!data ? <p className="empty-note" style={{ marginTop: 10 }}>Tu coach todavía no publica tu plan de nutrición.</p>
         : !meals.length ? <p className="empty-note" style={{ marginTop: 10 }}>No hay comidas cargadas para hoy.</p>
         : <MealChecklist clientId={cid} meals={meals} compact />}

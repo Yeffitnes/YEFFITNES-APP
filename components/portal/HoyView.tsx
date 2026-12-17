@@ -22,6 +22,7 @@ import { ReportCard } from "./ReportCard";
 import { TrainingGuide } from "./TrainingGuide";
 import { DayDone } from "./DayDone";
 import { FeaturedVideo, NutritionTodayCard, ObjectiveCard, ProgressCard, SessionCard, SessionSoon } from "./HoySide";
+import { AvisosBar, TodayPlan, type TrainStatus } from "./TodayPlan";
 import { CHECK_ICON } from "./icons";
 import { VideoModal, PLAY_PATH, warmYoutube } from "./VideoModal";
 import { DAY_LONG, categoryLabel, weekDates } from "@/lib/week";
@@ -86,6 +87,10 @@ export function HoyView() {
   const first = name.split(" ")[0] || "";
   const sub = !plan ? "Después de tu primera llamada, Yeff arma tu rutina y tu nutrición para ti." : day ? `Hoy toca ${day.name.toLowerCase()}.` : "Hoy es día de descanso. Recupérate bien.";
   const planWd = plan?.days.map((d) => d.weekday) ?? [], wk = weekDates(), n = streak(plan?.days.map((d) => d.weekday) ?? [], logList);
+  // Estado del entrenamiento para el botón de "Tu plan de hoy": ejercicios con todas sus series marcadas.
+  const exDone = day && logToday ? day.items.filter((i) => new Set(logToday.sets.filter((x) => x.itemId === i.id && x.setNumber <= i.sets).map((x) => x.setNumber)).size >= i.sets).length : 0;
+  const train: TrainStatus = me.data && !me.data.features.includes("training") ? { kind: "locked", title: "", done: 0, total: 0 } : !plan ? { kind: "wait", title: "", done: 0, total: 0 }
+    : !day ? { kind: "rest", title: "", done: 0, total: 0 } : logToday?.completed ? { kind: "done", title: day.name, done: day.items.length, total: day.items.length } : { kind: "todo", title: day.name, done: exDone, total: day.items.length };
   return (
     <>
       <DayHero cid={cid} eyebrow={cap(new Date().toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" }))} first={first} sub={sub} features={me.data?.features ?? []}
@@ -97,6 +102,16 @@ export function HoyView() {
         </div>
       </div>
       </DayHero>
+      {/* 16-dic (pedido de Cristian): lo primero es el plan de hoy. Los avisos van debajo y una línea arriba dice cuántos hay. */}
+      <AvisosBar />
+      <TodayPlan cid={cid} features={me.data?.features ?? []} train={train}
+        training={me.data && !me.data.features.includes("training") ? <FeatureGate features={me.data.features} feature="training" name={name}><span /></FeatureGate>
+          : !plan ? <PlanWait kind="training" />
+          : !day ? <div className="card card-routine"><div className="card-tag">Hoy</div><div className="card-title">Día de descanso</div><p className="empty-note">No tienes rutina hoy. El descanso también es parte del entrenamiento.</p></div>
+          : <Routine key={day.id} cid={cid} day={day} title={day.name} items={day.items} log={logToday} logs={logList} today={today} guide={logList.filter((l) => l.completed).length < 2} />}
+        nutrition={<NutritionTodayCard cid={cid} features={me.data?.features ?? []} name={name} />} />
+      <section id="para-ti" className="av-sec" aria-label="Avisos para ti">
+      <div className="av-h">Para ti</div>
       <div className="qrows">
       {cid && <SessionSoon cid={cid} />}
       <WhileAway cid={cid} plan={plan} logs={logList} today={today} />
@@ -108,18 +123,14 @@ export function HoyView() {
       {!!ann.data?.length && <QuickRow icon="megaphone" tone="idle" title={ann.data.length === 1 ? "Anuncio de tu coach" : `${ann.data.length} anuncios de tu coach`} sub={ann.data[0].title || ann.data[0].body.slice(0, 60)}>
         {ann.data.map((a) => <div key={a.id} style={{ marginTop: 8, fontSize: 14, lineHeight: 1.55 }}>{a.pinned && <Icon name="pin" size={13} style={{ marginRight: 5 }} />}{a.title && <b>{a.title} — </b>}{a.body}</div>)}
       </QuickRow>}
-      {me.data && (me.data.features.includes("daily_report") ? (plan ? <ReportCard clientId={cid} /> : <div style={{ marginBottom: 12 }}><PlanWait kind="report" /></div>) : <div style={{ marginBottom: 12 }}><FeatureGate features={me.data.features} feature="daily_report" name={name}><span /></FeatureGate></div>)}
       </div>
+      </section>
+      {me.data && (me.data.features.includes("daily_report") ? (plan ? <ReportCard clientId={cid} /> : <div style={{ marginBottom: 12 }}><PlanWait kind="report" /></div>) : <div style={{ marginBottom: 12 }}><FeatureGate features={me.data.features} feature="daily_report" name={name}><span /></FeatureGate></div>)}
       <DayDone cid={cid} features={me.data?.features ?? []} trainingToday={!!day} trainingDone={!!logToday?.completed} />
       <FeaturedVideo />
       <div className="dash-grid">
-        {me.data && !me.data.features.includes("training") ? <FeatureGate features={me.data.features} feature="training" name={name}><span /></FeatureGate>
-          : !plan ? <PlanWait kind="training" />
-          : !day ? <div className="card card-routine"><div className="card-tag">Hoy</div><div className="card-title">Día de descanso</div><p className="empty-note">No tienes rutina hoy. El descanso también es parte del entrenamiento.</p></div>
-          : <Routine key={day.id} cid={cid} day={day} title={day.name} items={day.items} log={logToday} logs={logList} today={today} guide={logList.filter((l) => l.completed).length < 2} />}
         <SessionCard cid={cid} />
         <ObjectiveCard />
-        <NutritionTodayCard cid={cid} features={me.data?.features ?? []} name={name} />
         {plan && me.data?.status === "active" && <HabitsCard cid={cid} />}
         <ProgressCard cid={cid} features={me.data?.features ?? []} name={name} />
       </div>

@@ -46,16 +46,19 @@ const step = async (n, fn) => { try { console.log("OK  ", n, (await fn()) ?? "")
     });
     await step(`[${tag}] día de descanso: texto al lado del muñeco y el botón debajo`, async () => {
       await p.getByRole("button", { name: "Listo" }).click().catch(() => {}); await p.waitForTimeout(200);
-      await p.locator(".wk-chip").nth(2).evaluate((e) => { if (!e.classList.contains("sel")) e.click(); }); await p.waitForTimeout(300);
+      // 16-dic: los días de la base de prueba dependen de hoy (seed.sql usa isodow); antes se suponía el miércoles de descanso y fallaba los miércoles.
+      const restWd = Number(sql(`select min(g) from generate_series(1,7) g where not exists (select 1 from plan_days where plan_id='${plan}' and weekday=g and week=1)`));
+      await p.locator(".wk-chip").nth(restWd - 1).evaluate((e) => { if (!e.classList.contains("sel")) e.click(); }); await p.waitForTimeout(300);
       const t = await p.locator(".tp-rest2 p").boundingBox(), bt = await p.locator(".tp-rest2-btn").boundingBox();
       if (!t || !bt || bt.y < t.y + t.height - 2) throw new Error("el botón no quedó debajo del texto");
       if (t.width < 150) throw new Error(`texto apretado: ${Math.round(t.width)}px`);
       await p.screenshot({ path: `${S}/ficha_descanso_${tag}.png` });
     });
     await step(`[${tag}] vídeo de YouTube de la rutina: se ve dentro de la app (sin enlace afuera)`, async () => {
-      sql(`update plan_days set video_ref='dQw4w9WgXcQ' where plan_id='${plan}' and weekday=7`);
+      const trainWd = Number(sql(`select max(weekday) from plan_days where plan_id='${plan}' and week=1`));   // un día que sí tiene rutina (16-dic)
+      sql(`update plan_days set video_ref='dQw4w9WgXcQ' where plan_id='${plan}' and weekday=${trainWd}`);
       await p.reload({ waitUntil: "networkidle" }); await p.waitForTimeout(900);
-      await p.locator(".wk-chip").nth(6).evaluate((e) => { if (!e.classList.contains("sel")) e.click(); }); await p.waitForTimeout(300);
+      await p.locator(".wk-chip").nth(trainWd - 1).evaluate((e) => { if (!e.classList.contains("sel")) e.click(); }); await p.waitForTimeout(300);
       if (await p.locator(".tp-dayc a[target=_blank]").count()) throw new Error("hay un enlace que saca de la app");
       await p.locator(".tp-dayc").getByRole("button", { name: "Ver", exact: true }).first().click(); await p.waitForTimeout(600);
       if (!(await p.locator(".video-modal iframe[src*='youtube-nocookie']").count())) throw new Error("no abrió el reproductor");
