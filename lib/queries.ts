@@ -59,8 +59,15 @@ export function useSetPlan() {
   const qc = useQueryClient(), toast = useToast();
   return useMutation({
     mutationFn: async ({ id, planId }: { id: string; planId: string | null }) => {
-      const { error } = await db().from("clients").update(planId ? { plan_id: planId, status: "active" } : { plan_id: null, status: "pending" }).eq("id", id);
-      if (error) throw error;
+      // 18-dic (0066): antes se escribía directo en la tabla y, si la base no guardaba la fila, no había error y salía "Plan
+      // actualizado" sin que cambiara nada. Ahora la función de la base confirma o falla. Sin la 0066, se escribe directo pero se
+      // revisa que de verdad haya quedado una fila guardada.
+      const r = await db().rpc("set_client_plan", { p_client: id, p_plan: planId });
+      if (r.error && /set_client_plan|PGRST202|schema cache/i.test(`${r.error.code} ${r.error.message}`)) {
+        const { data, error } = await db().from("clients").update(planId ? { plan_id: planId, status: "active" } : { plan_id: null, status: "pending" }).eq("id", id).select("id");
+        if (error) throw error;
+        if (!data?.length) throw new Error("not_saved");
+      } else if (r.error) throw r.error;
       // Si se acaba de activar, le llega "Tu plan está activo" (la base de datos decide si toca; si no, no envía nada).
       if (planId) void fetch("/api/access/activated", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ clientId: id }) }).catch(() => {});
     },
@@ -72,7 +79,7 @@ export function useSetPlan() {
       return { prev };
     },
     onError: (_e, _v, ctx) => { qc.setQueryData(KEYS.clients, ctx?.prev); toast("No pudimos guardar el plan. Inténtalo de nuevo.", true); },
-    onSuccess: () => toast("Plan actualizado"),
+    onSuccess: (_d, v) => toast(v.planId ? "Plan actualizado" : "Plan cancelado: queda sin acceso hasta que le asignes otro"),
     onSettled: () => qc.invalidateQueries({ queryKey: KEYS.clients }),
   });
 }

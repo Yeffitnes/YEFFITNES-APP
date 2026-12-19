@@ -1,4 +1,17 @@
 # CHANGELOG
+## 2026-12-18 - Cancelar o cambiar el plan de un cliente ya no "se guarda" sin guardarse
+Reporte de Cristian: "No pagó: cancelar plan" → "Confirmar" mostraba "Plan actualizado", pero el aviso seguía en el panel y la ficha del cliente seguía con su plan y acceso a todo.
+- **Causa encontrada:** asignar o quitar el plan escribía directo en la tabla `clients` desde el navegador y daba "Plan actualizado" con solo no recibir error. Si la base no guardaba la fila (por ejemplo, por sus reglas de acceso), no hay error y la pantalla celebraba igual. En la base de prueba sí se guarda, así que no pude ver el motivo exacto en la base real.
+- **Arreglo** (migración **0066**, `set_client_plan`; `useSetPlan` en `lib/queries.ts`):
+  - Ahora pasa por una función de la base que solo deja al coach de su espacio, activa o deja "pendiente" (todo bloqueado) y **confirma lo que quedó guardado o falla con un motivo**.
+  - Sin la 0066 se escribe directo como antes, pero se revisa que de verdad quede una fila guardada; si no, sale "No pudimos guardar el plan" en vez del éxito falso.
+  - Al cancelar, el mensaje dice "Plan cancelado: queda sin acceso hasta que le asignes otro".
+  - Sirve igual para el panel (Planes mensuales) y para el selector de plan de la ficha.
+- Pruebas:
+  - `supabase/tests/rls_set_client_plan.sql`: el cliente y otro coach no pueden; un plan de otro espacio o un cliente inexistente fallan; al reactivar se reinicia la fecha del plan.
+  - `tests/e2e/week_plan.js`: ahora confirma la cancelación de verdad y revisa que salga del panel, que no vuelva al recargar y que la ficha diga "Asignar plan". Antes la prueba nunca confirmaba. Probado con y sin la 0066.
+Revertir: `git revert` de este commit. En Supabase: `drop function set_client_plan(uuid, uuid);`.
+
 ## 2026-12-18 - Celular: botones apretados (el "Aceptar" de las sugerencias y otros)
 Pedido de Cristian: al revisar un entreno en el celular, el botón "Aceptar" de "Recomendado subir las repeticiones" se veía mal, con el texto corrido. Reproducido: el botón se encogía a 63 px (a 33 px en celulares de 360) porque tenía `flex:1` y podía bajar a cero.
 - **Sugerencias** (`app/coach/coach.css`, `.wadv-edit`): ningún botón se encoge por debajo de su texto. En el celular, "Aceptar" y "Descartar" llenan la fila; si no caben al lado de la casilla, "Descartar" pasa abajo, a todo lo ancho.

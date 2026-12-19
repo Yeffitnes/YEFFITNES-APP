@@ -43,6 +43,21 @@ let fails = 0; const step = async (n, fn) => { try { console.log("OK  ", n, (awa
       const since = sql(`select plan_since = ${hoy} from clients where id = '${CID}'`); if (since !== "t") throw new Error("no renovó");
       if (await j.locator("#planes").count()) throw new Error("sigue en el panel");
     });
+    // 18-dic (reporte de Cristian): confirmar la cancelación de verdad quita el plan: sale del panel, la ficha dice "Sin plan"
+    // y el cliente queda sin acceso. Antes esta prueba nunca confirmaba.
+    sql(`update clients set plan_since = ${hoy} - 30 where id = '${CID}'`);
+    await step(`[${tag}] no pagó: confirmar cancela el plan, sale del panel y la ficha queda sin plan`, async () => {
+      const planBefore = sql(`select plan_id from clients where id = '${CID}'`);
+      const c = await panel(); await c.getByRole("button", { name: /No pagó/ }).click();
+      await c.getByRole("button", { name: /Confirmar: se queda sin acceso/ }).click(); await j.getByText(/Plan cancelado/).waitFor({ timeout: 6000 });
+      await j.waitForTimeout(1200);
+      const r = sql(`select status || '|' || (plan_id is null) from clients where id = '${CID}'`); if (r !== "pending|true") throw new Error(`base: ${r}`);
+      if (await j.locator("#planes").count()) throw new Error("sigue en el panel");
+      await panel(); if (await j.locator("#planes").count()) throw new Error("volvió al recargar");
+      await j.goto(`${U}/coach/clientes/${CID}`, { waitUntil: "networkidle" }); await j.waitForTimeout(900);
+      if (!/Asignar plan/.test(await j.locator(".plan-pill").innerText())) throw new Error("la ficha sigue con plan");
+      sql(`update clients set plan_id = '${planBefore}', status = 'active' where id = '${CID}'`);   // deja todo como estaba
+    });
   }
   const m = await (await ctxFor(b, "camila", true)).newPage(); watch(m, "camila", errs);
   sql(`update clients set activated_at = now() - interval '2 days' where id = '${CID}'`);

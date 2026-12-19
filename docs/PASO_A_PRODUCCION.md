@@ -72,6 +72,7 @@ Quien cambie claves, dominios, variables o tareas programadas debe **actualizar 
 - [ ] **`0063_recordatorios_sesiones.sql`** (22-nov, noche): recordatorios de sesiones al cliente (día anterior al mediodía y en la noche, esa mañana) y a Yeff (resumen de mañana y de hoy), "Yeff te agendó una sesión" y "Recordarle". Sin tareas nuevas: usa `-buenosdias`, `-mediodia` y `-noche`. Compatible con `main`. Confirmar: `select to_regprocedure('public.due_session_notices_cron(text,text)') is not null;` → `true`.
 - [ ] **`0064_estandar_en_rutinas.sql`** (22-nov, noche): pone 3 × 15-20 / 120 s en todas las rutinas del catálogo y planes activos (copia en `estandar_0064_backup`; el `update` para volver atrás está en la cabecera). Solo datos. Confirmar: `select count(*) from public.template_items where reps <> '15-20';` → 0.
 - [ ] **`0065_eliminar_ejercicio.sql`** (10-dic): "Eliminar ejercicio" en el catálogo (lo quita de rutinas y planes y lo borra). Sin ella, el botón falla con "No pudimos eliminarlo". "Borrar plan" no la necesita. Confirmar: `select to_regprocedure('public.delete_exercise(uuid)') is not null;` → `true`.
+- [ ] **`0066_cambiar_plan_cliente.sql`** (18-dic): cancelar o asignar el plan de un cliente pasa por `set_client_plan`, que confirma o falla (antes podía decir "Plan actualizado" sin guardar). Sin ella, la app escribe directo y avisa si no se guardó. Confirmar: `select to_regprocedure('public.set_client_plan(uuid,uuid)') is not null;` → `true`.
 
 ## 4. Bunny Stream
 - [ ] Crear cuenta y biblioteca; poner las variables en Netlify (y Vercel).
