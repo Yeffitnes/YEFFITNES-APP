@@ -5,7 +5,8 @@
 import { useState } from "react";
 import { CatalogActions } from "./CatalogActions";
 import { ytThumb } from "@/lib/video-poster";
-export type Row = { name: string; sets: number; reps: string; rest: number | null; image?: string | null; muscle?: string | null };
+import { SsGroup, SsLetter, ssBlocks } from "@/components/Superset";
+export type Row = { name: string; sets: number; reps: string; rest: number | null; image?: string | null; muscle?: string | null; superset?: boolean };
 // 21-nov: uploaded = vídeo subido desde el celular (0057); se muestra con su portada difuminada o, sin portada, el cuadro oscuro.
 export function RoutineCard({ name, meta, video, uploaded, poster, rows, onEdit, onDelete, deleting }: { onEdit: () => void; onDelete: () => void; deleting?: boolean; name: string; meta: string; video: string | null; uploaded?: boolean; poster?: string | null; rows: Row[] }) {
   const [open, setOpen] = useState(false);
@@ -34,8 +35,11 @@ export function RoutineCard({ name, meta, video, uploaded, poster, rows, onEdit,
         </button>
       </div>
       {open && <div className="cat-row-body">
-        {rows.map((r, i) => (
-          <div key={i} className="ex-row-static"><div className="ex-row-name"><span className="ex-dot" />{r.name}</div><div className="ex-row-sets">{r.sets}×{r.reps}{r.rest != null ? ` · ${r.rest}s` : ""}</div></div>))}
+        {ssBlocks(rows).map((b) => {
+          const line = (r: Row, k: number, inSs: boolean) => (
+            <div key={b.start + k} className="ex-row-static"><div className="ex-row-name">{inSs ? <SsLetter k={k} /> : <span className="ex-dot" />}{r.name}</div><div className="ex-row-sets">{r.sets}×{r.reps}{r.rest != null && !(inSs && k < b.items.length - 1) ? ` · ${r.rest}s` : ""}</div></div>);
+          return b.items.length > 1 ? <SsGroup key={b.start} compact items={b.items}>{b.items.map((r, k) => line(r, k, true))}</SsGroup> : line(b.items[0], 0, false);
+        })}
         <CatalogActions what="rutina" name={name} onEdit={onEdit} onDelete={onDelete} busy={deleting} />
       </div>}
     </div>

@@ -253,3 +253,15 @@ button, a, [role="button"], input, select, textarea { -webkit-tap-highlight-colo
 /* 22-nov (noche): "Agregar a mi calendario" en computador ofrece los dos (archivo y Google Calendar) */
 .cal-add-two{display:inline-flex;gap:6px;flex-wrap:wrap}
 .cal-on-dark{color:#fff !important;background:rgba(255,255,255,.08) !important;border-color:rgba(255,255,255,.2) !important}
+
+/* Biseries (0067, 18-dic): el grupo va en un marco negro fino con brillo rojo suave; los ejercicios llevan su letra (A, B, C). */
+.bis-group{position:relative;margin:10px 0;padding:10px 12px 4px;border:1px solid rgba(247,37,75,.45);border-radius:14px;background:radial-gradient(320px 120px at 0% 0%,rgba(247,37,75,.07),transparent 70%),#fff;box-shadow:0 10px 24px -20px rgba(247,37,75,.9)}
+.bis-group.compact{padding:8px 10px 2px;margin:6px 0}
+.bis-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:2px}
+.bis-tag{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:999px;background:radial-gradient(120% 220% at 0% 0%,rgba(247,37,75,.55),transparent 62%),var(--ink,#0A0910);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.bis-how{flex:1 1 200px;min-width:0;font-size:12px;line-height:1.4;color:var(--text-dim,#555)}
+.bis-letter{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;margin-right:6px;border-radius:6px;background:var(--ink,#0A0910);color:#fff;font-size:10.5px;font-weight:800;vertical-align:1px;box-shadow:0 0 0 1px rgba(247,37,75,.55)}
+.bis-group .ex-row:last-child,.bis-group .ex-row-static:last-child{border-bottom:none}
+.bis-group .tp-items{margin-bottom:0}
+.bis-next{font-size:11.5px;font-weight:700;color:var(--ink,#0A0910);margin:2px 0 8px}
+.bis-next b{color:#c81c3d}

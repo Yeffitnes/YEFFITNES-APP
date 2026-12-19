@@ -29,6 +29,7 @@ import { DAY_LONG, categoryLabel, weekDates } from "@/lib/week";
 import { Icon } from "@/components/ui/Icon";
 import { QuickRow } from "./QuickRow";
 import { RoutineVideo } from "./RoutineVideo";
+import { SsGroup, SsLetter, ssBlocks, ssName } from "@/components/Superset";
 import { isBunnyRef, ytThumb } from "@/lib/video-poster";
 import { PendingSection, PlanWait } from "./LockedPanel";
 import { repRange, repTarget, setTip } from "@/lib/progression";
@@ -156,7 +157,18 @@ function Routine({ cid, day, title, items: planned, log, logs, today, guide }: {
     // Descanso SOLO entre series del mismo ejercicio (pedido de Cristian, 12-nov): si con esta serie el ejercicio queda completo, no hay
     // cronómetro hasta que empiece el siguiente. Antes contaba las series de toda la rutina y salía al terminar un ejercicio, e incluso al final.
     const mine = new Set(saved(i.id).filter((s) => s.setNumber <= i.sets).map((s) => s.setNumber)); if (setNumber <= i.sets) mine.add(setNumber);
-    if (i.rest && i.rest > 0 && mine.size < i.sets) { primeSound(); setRest({ end: Date.now() + i.rest * 1000, total: i.rest, label: i.name, itemId: i.id }); }
+    // Biserie (0067): tras una serie de A se abre B sin descanso; al terminar la ronda (el último del grupo) va el descanso del
+    // último y se vuelve a abrir el primero que aún tenga series. Si uno tiene más series que el otro, sigue solo con ese.
+    const blk = ssBlocks(items).find((b) => b.items.some((x) => x.id === i.id))?.items ?? [i];
+    if (blk.length > 1) {
+      const left = (x: PlanItem) => x.sets - (x.id === i.id ? mine.size : new Set(saved(x.id).filter((s) => s.setNumber <= x.sets).map((s) => s.setNumber)).size);
+      const k = blk.findIndex((x) => x.id === i.id), next = blk.slice(k + 1).find((x) => left(x) > 0), again = blk.find((x) => left(x) > 0), r = blk[blk.length - 1].rest;
+      if (next) { setRest(null); setOpen(next.id); }
+      else {
+        if (again && r && r > 0) { primeSound(); setRest({ end: Date.now() + r * 1000, total: r, label: `${ssName(blk.length)} · ronda lista` }); } else setRest(null);
+        if (again) setOpen(again.id);
+      }
+    } else if (i.rest && i.rest > 0 && mine.size < i.sets) { primeSound(); setRest({ end: Date.now() + i.rest * 1000, total: i.rest, label: i.name, itemId: i.id }); }
     else setRest(null);
     const prev = bestBefore(recs.data, i.name, today);
     if (weight != null && prev != null && prev > 0 && weight > Math.max(prev, cheered.current[i.name] ?? 0)) { cheered.current[i.name] = weight; setHit({ exercise: i.name, weight, prev, at: Date.now() }); }
@@ -209,13 +221,16 @@ function Routine({ cid, day, title, items: planned, log, logs, today, guide }: {
       {guide && !closed && <TrainingGuide />}
       <div className="routine-progress-bar"><div className="routine-progress-fill" style={{ width: `${items.length ? (doneCount / items.length) * 100 : 0}%` }} /></div>
       <div className="routine-progress-count">{doneCount} / {items.length} completados</div>
-      <div className="exercise-list">{items.map((i) => (
+      <div className="exercise-list">{ssBlocks(items).map((b) => {
+        const row = (i: (typeof items)[number], letter?: number) => (
         <div key={i.id}>
           <div className={`ex-row${doneNow(i) ? " done" : ""}`} role="button" tabIndex={0} aria-expanded={open === i.id} onClick={() => setOpen(open === i.id ? null : i.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(open === i.id ? null : i.id); } }}>
-            <div className="ex-check" dangerouslySetInnerHTML={{ __html: CHECK_ICON }} /><ExPic image={i.image} name={i.name} size={40} className="sm" onClick={() => setPic(i)} /><div className="ex-body2"><div className="ex-name">{i.name}{i.from && <small className="ex-swapped"><Icon name="swap" size={11} />en lugar de {i.from}</small>}</div><div className="ex-meta">{saved(i.id).length}/{i.sets} · {i.sets}×{i.reps}{i.weight ? ` · ${i.weight} kg` : ""}</div></div>
+            <div className="ex-check" dangerouslySetInnerHTML={{ __html: CHECK_ICON }} /><ExPic image={i.image} name={i.name} size={40} className="sm" onClick={() => setPic(i)} /><div className="ex-body2"><div className="ex-name">{letter !== undefined && <SsLetter k={letter} />}{i.name}{i.from && <small className="ex-swapped"><Icon name="swap" size={11} />en lugar de {i.from}</small>}</div><div className="ex-meta">{saved(i.id).length}/{i.sets} · {i.sets}×{i.reps}{i.weight ? ` · ${i.weight} kg` : ""}</div></div>
           </div>
           {open === i.id && <div className="ex-panel"><SwapBar cid={cid} item={i} alts={swapOpts.data?.alts[i.id] ?? []} today={today} locked={closed} hasSets={saved(i.id).length > 0} />{i.videoRef && <button className="tech-link" onClick={() => setVideo(i)}><svg viewBox="0 0 20 20"><path d={PLAY_PATH} /></svg>Ver técnica</button>}{Array.from({ length: i.sets }, (_, k) => <SetRow key={`${k}-${i.name}`} hint={guide && !anySet && k === 0} cid={cid} item={i} n={k + 1} today={today} saved={saved(i.id).find((s) => s.setNumber === k + 1)} locked={closed} onSaved={(setNumber, reps, weight) => onSetSaved(i, setNumber, reps, weight)} />)}<RepTip item={i} just={just} /></div>}
-        </div>))}</div>
+        </div>);
+        return b.items.length > 1 ? <SsGroup key={b.start} items={b.items}>{b.items.map((i, k) => row(i, k))}</SsGroup> : row(b.items[0]);
+      })}</div>
       {log && hasFeedback(log) && !feedbackUnseen(log) && <div style={{ marginTop: 16, padding: 14, borderRadius: 12, background: "var(--surface)", fontSize: 13.5, lineHeight: 1.55 }}><div className="card-tag">Respuesta de tu coach</div><FeedbackBody log={log} /></div>}
       {video?.videoRef && (isBunnyRef(video.videoRef)   // 0057: vídeo de técnica subido por Yeff (no YouTube)
         ? <BunnyModal param={`exvideo=${video.videoRef}`} title={video.name} sub="Técnica del ejercicio" onClose={() => setVideo(null)} />

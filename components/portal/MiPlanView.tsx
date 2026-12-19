@@ -13,6 +13,7 @@ import { BunnyModal, prefetchPlay } from "@/components/ui/BunnyModal";
 import { MealChecklist } from "./MealChecklist";
 import { RoutineVideo } from "./RoutineVideo";
 import { isBunnyRef, ytThumb } from "@/lib/video-poster";
+import { SsGroup, SsLetter, ssBlocks } from "@/components/Superset";
 
 const LEVELS = [["beginner", "Principiante"], ["intermediate", "Intermedio"], ["advanced", "Avanzado"]] as const;
 function relReview(d: string) {
@@ -116,17 +117,21 @@ function DayCard({ day, weekday, isToday, onVideo }: { day?: PlanDay; weekday: n
       {pic && <ExPicViewer image={pic.image} name={pic.name} note={pic.instructions} onClose={() => setPic(null)} />}
       {dv === "yt" && day.videoRef && <VideoModal ytId={day.videoRef} title={day.name} sub="Vídeo de la rutina" onClose={() => setDv(null)} />}
       {!day.items.length ? <p className="empty-note" style={{ marginTop: 16 }}>Esta rutina todavía no tiene ejercicios.</p> : (
-        <div className="exercise-list">{day.items.map((i, k) => (
+        <div className="exercise-list">{ssBlocks(day.items).map((b) => {
+          // Biserie (0067): en el mismo marco y con letra; el descanso solo se muestra en el último (va al final de la ronda).
+          const row = (i: (typeof day.items)[number], k: number, letter?: number, inner = false) => (
           // Toda la fila abre la imagen y la indicación del ejercicio (pedido de Cristian, 28-oct); el botón de vídeo sigue aparte.
           <div key={i.id} className={`ex-row${i.image || i.instructions ? " tap" : ""}`} style={{ cursor: i.image || i.instructions ? "pointer" : "default" }}
             {...(i.image || i.instructions ? { role: "button", tabIndex: 0, "aria-label": `Ver cómo se hace: ${i.name}`, onClick: () => setPic(i), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setPic(i); } } } : {})}>
             <ExPic image={i.image} name={i.name} size={48} onClick={() => setPic(i)} fallback={<div className="ex-thumb" style={{ background: gradient(k) }}>{initials(i.name)}</div>} />
             {/* 22-nov: series, repeticiones, descanso y peso en una línea debajo del nombre (antes, a la derecha: con un nombre largo se
                 caían hacia abajo y la fila se veía desordenada). */}
-            <div className="ex-body ex-body2"><div className="ex-name">{i.name}</div>
-              <div className="ex-chips"><span>{i.sets} × {i.reps}</span>{i.rest ? <span>{i.rest >= 60 && i.rest % 60 === 0 ? `${i.rest / 60} min` : `${i.rest} s`} desc.</span> : null}{i.weight ? <span>{i.weight} kg</span> : null}</div></div>
+            <div className="ex-body ex-body2"><div className="ex-name">{letter !== undefined && <SsLetter k={letter} />}{i.name}</div>
+              <div className="ex-chips"><span>{i.sets} × {i.reps}</span>{i.rest && !inner ? <span>{i.rest >= 60 && i.rest % 60 === 0 ? `${i.rest / 60} min` : `${i.rest} s`} desc.</span> : null}{i.weight ? <span>{i.weight} kg</span> : null}</div></div>
             {i.videoRef && <button className="ex-play" aria-label={`Ver técnica: ${i.name}`} onClick={(e) => { e.stopPropagation(); onVideo(i); }}><svg viewBox="0 0 20 20"><path d={PLAY_PATH} /></svg></button>}
-          </div>))}</div>
+          </div>);
+          return b.items.length > 1 ? <SsGroup key={b.start} items={b.items}>{b.items.map((i, j) => row(i, b.start + j, j, j < b.items.length - 1))}</SsGroup> : row(b.items[0], b.start);
+        })}</div>
       )}
     </div>
   );

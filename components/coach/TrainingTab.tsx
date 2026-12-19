@@ -4,6 +4,7 @@ import { Icon } from "@/components/ui/Icon";
 import { useRef, useState } from "react";
 import { useAssignDay, useClearDay, useCreatePlan, useDeletePlan, useExercises, useRoutines, useSetDayVideo, assignDayVideo, useSetItem, useSetPlanWeeks, useTrainingPlans, type ItemPatch, type PlanDay, type PlanItem } from "@/lib/queries";
 import { ExPic } from "@/components/ExPic";
+import { SsGroup, SsIcon, SsLetter, ssBlocks } from "@/components/Superset";
 import { BunnyModal } from "@/components/ui/BunnyModal";
 import { VideoModal } from "@/components/portal/VideoModal";
 import { MAX_COACH_VIDEO_MB, MAX_COACH_VIDEO_SECONDS } from "@/lib/upload-video";
@@ -121,7 +122,7 @@ export function TrainingTab({ clientId, clientName }: { clientId: string; client
                 <button type="button" className="tp-dayc-x" aria-label="Plegar el día" onClick={() => setDay(0)}><Icon name="up" size={14} /></button>
               </div>
               {d ? (<>
-                <div className="tp-items">{d.items.map((i, k) => <ItemRow key={i.id} n={k + 1} item={i} clientId={clientId} />)}</div>
+                <DayItems items={d.items} clientId={clientId} />
                 {d.items.some((i) => i.exerciseId) && <button type="button" className="tp-saveas" onClick={() => setAsRoutine(true)}><Icon name="download" size={13} /> Guardar este día como rutina</button>}
                 <DayVideoBox clientId={clientId} clientName={clientName} day={d} />
               </>) : (
@@ -137,7 +138,7 @@ export function TrainingTab({ clientId, clientName }: { clientId: string; client
       {creating !== null && active && <RoutineModal r={null} exercises={exs.data ?? []} noExercises={!!exs.data && !exs.data.length} sub={`Queda guardada en Rutinas y se asigna al ${DAYS_LONG[creating - 1].toLowerCase()} de ${first}.`}
         onClose={() => setCreating(null)} onSaved={(id) => { const w = creating; setDay(w); assignNew.mutate({ planId: active.id, weekdays: [w], templateId: id, week }); }} />}
       {asRoutine && d && <RoutineModal r={null} exercises={exs.data ?? []} noExercises={false} sub={`Se guarda en Rutinas con las series, repeticiones y descansos del ${DAYS_LONG[day - 1].toLowerCase()} de ${first}. Podrás asignarla a otros clientes.`}
-        initial={{ name: d.name, minutes: d.minutes, items: d.items.filter((i) => i.exerciseId).map((i) => ({ exercise_id: i.exerciseId!, sets: i.sets, reps: i.reps, rest_seconds: i.rest })) }} onClose={() => setAsRoutine(false)} />}
+        initial={{ name: d.name, minutes: d.minutes, items: d.items.filter((i) => i.exerciseId).map((i) => ({ exercise_id: i.exerciseId!, sets: i.sets, reps: i.reps, rest_seconds: i.rest, superset_next: !!i.superset })) }} onClose={() => setAsRoutine(false)} />}
       {asProgram && active && <SaveWeekProgram first={first} cycle={cycle} days={active.allDays ?? active.days} onClose={() => setAsProgram(false)} />}
       {prog && <ProgramModal clientId={clientId} first={first} hasActive={!!active} onClose={() => setProg(false)} onDone={() => { setDay(today); setWeekSel(null); }} />}
       {newPlan && <NewPlan clientId={clientId} hasActive={!!active} onClose={() => setNewPlan(false)} />}
@@ -188,12 +189,27 @@ function WeekBuilder({ clientId, planId, week, days, sel, today, onSel, onCreate
   );
 }
 // Un ejercicio del plan de este cliente: series, repeticiones, descanso y peso se guardan al salir de cada campo.
-function ItemRow({ n, item, clientId }: { n: number; item: PlanItem; clientId: string }) {
+// Biseries (0067): los ejercicios unidos salen en un mismo marco; entre dos ejercicios hay un botón para unirlos o separarlos
+// solo en el plan de este cliente (la rutina del catálogo no cambia).
+function DayItems({ items, clientId }: { items: PlanItem[]; clientId: string }) {
+  const save = useSetItem(clientId);
+  const link = (i: PlanItem, k: number) => k < items.length - 1 && (
+    <button type="button" className={`rf-link${i.superset ? " on" : ""}`} aria-pressed={!!i.superset} disabled={save.isPending}
+      aria-label={i.superset ? `Separar ${i.name} de ${items[k + 1].name}` : `Unir ${i.name} con ${items[k + 1].name} en biserie`}
+      onClick={() => save.mutate({ itemId: i.id, patch: { superset: !i.superset } })}><SsIcon size={13} />{i.superset ? "Separar" : "Unir con el de abajo (biserie)"}</button>);
+  return (
+    <div className="tp-items">{ssBlocks(items).map((b) => {
+      const rows = b.items.map((i, j) => <div key={i.id} className="tp-ss-cell"><ItemRow n={b.start + j + 1} item={i} clientId={clientId} letter={b.items.length > 1 ? j : undefined} />{link(i, b.start + j)}</div>);
+      return b.items.length > 1 ? <SsGroup key={b.start} compact items={b.items}>{rows}</SsGroup> : rows;
+    })}</div>
+  );
+}
+function ItemRow({ n, item, clientId, letter }: { n: number; item: PlanItem; clientId: string; letter?: number }) {
   const save = useSetItem(clientId);
   const put = (patch: ItemPatch) => save.mutate({ itemId: item.id, patch });
   return (
     <div className="tp-item">
-      <div className="tp-item-top"><span className="rf-num">{n}</span><ExPic image={item.image} name={item.name} size={34} className="tp-pic" /><b>{item.name}</b></div>
+      <div className="tp-item-top"><span className="rf-num">{n}</span><ExPic image={item.image} name={item.name} size={34} className="tp-pic" /><b>{letter !== undefined && <SsLetter k={letter} />}{item.name}</b></div>
       <div className="rf-grid four">
         <label>Series<input type="number" inputMode="numeric" min={1} max={20} defaultValue={item.sets} aria-label={`Series de ${item.name}`}
           onBlur={(e) => { const v = Math.round(Number(e.target.value)); if (v >= 1 && v <= 20 && v !== item.sets) put({ sets: v }); else e.target.value = String(item.sets); }} /></label>

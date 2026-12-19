@@ -1,4 +1,18 @@
 # CHANGELOG
+## 2026-12-18 - Biseries en las rutinas (press plano + tríceps, alternados)
+Pedido de Cristian: poder poner biseries en la rutina, fácil para el coach y que el cliente entienda cómo hacerla.
+- **Base** (migración **0067**): columna `superset_next` en `template_items` (rutinas) y `plan_items` (planes): "este ejercicio va junto con el siguiente". Dos unidos son una biserie; si se une un tercero, triserie. `save_routine` la guarda (la del último siempre queda apagada), `assign_day` y `copy_plan_week` la copian al plan del cliente, y `portal_boot` la manda al primer dibujo de Hoy. De paso `portal_boot` ahora manda también la semana de cada día (`week`, `cycle_weeks`), que faltaba desde la 0056.
+- **Coach:**
+  - Editor de rutina: entre dos ejercicios hay un botón "Unir con el de abajo (biserie)". Al unirlos quedan en un marco con la etiqueta "Biserie" y la explicación; el descanso del primero queda en 0 (se pasa directo) y el del último se llama "Desc. ronda". "Separar" los suelta. Al mover o quitar un ejercicio se sueltan sus uniones para que no quede una biserie que no se armó.
+  - Ficha del cliente, día del plan: el mismo botón une o separa ejercicios solo para ese cliente (la rutina del catálogo no cambia).
+  - "Guardar este día como rutina" conserva las biseries. Las rutinas del catálogo muestran el grupo al desplegarlas.
+- **Cliente:**
+  - Hoy y Mi plan: los ejercicios de la biserie salen juntos en un marco negro fino con brillo rojo, con letras A y B y la frase "Haz 1 serie de A y B seguidas, sin pausa; descansa 2 min al terminar. 3 rondas."
+  - Al guardar una serie de A se abre B sin descanso; al guardar la de B corre el descanso de la ronda ("Biserie · ronda lista") y se vuelve a abrir A. Si uno tiene más series, sigue solo con ese.
+- Sin la 0067 la app funciona igual que antes (las lecturas reintentan sin la columna).
+- Pruebas: `supabase/tests/rls_superset.sql` (guardar, copiar al asignar y al copiar semana, `portal_boot`, ni el cliente ni otro coach pueden cambiarla) y `tests/e2e/biseries.js` (editor, ficha, Hoy con la alternancia, Mi plan; en `all.sh`).
+Revertir: `git revert` de este commit. En Supabase: `alter table template_items drop column superset_next; alter table plan_items drop column superset_next;` y volver a crear `save_routine` (0022), `assign_day` (0057), `copy_plan_week` (0056) y `portal_boot` (0042).
+
 ## 2026-12-18 - Cancelar o cambiar el plan de un cliente ya no "se guarda" sin guardarse
 Reporte de Cristian: "No pagó: cancelar plan" → "Confirmar" mostraba "Plan actualizado", pero el aviso seguía en el panel y la ficha del cliente seguía con su plan y acceso a todo.
 - **Causa encontrada:** asignar o quitar el plan escribía directo en la tabla `clients` desde el navegador y daba "Plan actualizado" con solo no recibir error. Si la base no guardaba la fila (por ejemplo, por sus reglas de acceso), no hay error y la pantalla celebraba igual. En la base de prueba sí se guarda, así que no pude ver el motivo exacto en la base real.

@@ -13,7 +13,8 @@ import { loadLogs, loadTrainingPlans, localDate, missingColumn, missingTable } f
 export type Plan = { id: string; name: string; features: string[] };
 export type ClientRow = { id: string; name: string; planId: string | null; plan: string | null; status: "pending" | "active" | "paused"; createdAt: string; objective: string | null; objectiveAt: string | null; accessRequestedAt?: string | null; objectiveVideo?: boolean; objectiveVideoId?: string | null; planSince?: string | null; heightCm?: number | null; startWeight?: number | null };
 export type Ex = { id: string; name: string; category: string; muscle: string | null; equipment: string | null; difficulty: number; instructions: string | null; videoRef: string | null; used: number; image?: string | null; suggSets?: number | null; suggReps?: string | null; alts?: string[] };
-export type RoutineItem = { exerciseId: string; name: string; hasVideo: boolean; sets: number; reps: string; rest: number | null; image?: string | null; muscle?: string | null };
+// superset (0067): este ejercicio va en biserie con el siguiente.
+export type RoutineItem = { exerciseId: string; name: string; hasVideo: boolean; sets: number; reps: string; rest: number | null; image?: string | null; muscle?: string | null; superset?: boolean };
 // video: enlace de YouTube; videoId/poster (0057): vídeo subido desde el celular (Bunny) y su portada. Es uno u otro.
 export type Routine = { id: string; name: string; category: string | null; minutes: number | null; video: string | null; videoId?: string | null; poster?: string | null; items: RoutineItem[] };
 
@@ -39,13 +40,14 @@ export const fetchExercises = async (): Promise<Ex[]> => {
     alts: e.exercise_alternatives ? [...e.exercise_alternatives].sort((a, b) => a.position - b.position).map((a) => a.alt_exercise_id) : undefined }));
 };
 export const fetchRoutines = async (): Promise<Routine[]> => {
-  const q = (extra: string) => db().from("routine_templates").select(`id,name,category,est_minutes,video_ref${extra},template_items(position,exercise_id,sets,reps,rest_seconds,exercises(name,video_ref,image,muscle_group))`).eq("active", true).order("created_at", { ascending: false });
-  let { data, error } = await q(",video_id,video_poster");
+  const q = (extra: string, it = "") => db().from("routine_templates").select(`id,name,category,est_minutes,video_ref${extra},template_items(position,exercise_id,sets,reps,rest_seconds${it},exercises(name,video_ref,image,muscle_group))`).eq("active", true).order("created_at", { ascending: false });
+  let { data, error } = await q(",video_id,video_poster", ",superset_next");
+  if (error && missingColumn(error)) ({ data, error } = await q(",video_id,video_poster"));   // base sin la 0067 (biseries)
   if (error && missingColumn(error)) ({ data, error } = await q(""));   // base sin la 0057
   if (error) throw error;
-  type It = { position: number; exercise_id: string; sets: number; reps: string; rest_seconds: number | null; exercises: { name: string; video_ref: string | null; image?: string | null; muscle_group?: string | null } | null };
+  type It = { position: number; exercise_id: string; sets: number; reps: string; rest_seconds: number | null; superset_next?: boolean | null; exercises: { name: string; video_ref: string | null; image?: string | null; muscle_group?: string | null } | null };
   return (data as unknown as RoutineRaw[]).map((r) => ({ id: r.id, name: r.name, category: r.category, minutes: r.est_minutes, video: r.video_ref, videoId: r.video_id ?? null, poster: r.video_poster ?? null,
-    items: ((r.template_items as unknown as It[]) ?? []).sort((a, b) => a.position - b.position).map((i) => ({ exerciseId: i.exercise_id, name: i.exercises?.name ?? "—", hasVideo: !!i.exercises?.video_ref, sets: i.sets, reps: i.reps, rest: i.rest_seconds, image: i.exercises?.image ?? null, muscle: i.exercises?.muscle_group ?? null })) }));
+    items: ((r.template_items as unknown as It[]) ?? []).sort((a, b) => a.position - b.position).map((i) => ({ exerciseId: i.exercise_id, name: i.exercises?.name ?? "—", hasVideo: !!i.exercises?.video_ref, sets: i.sets, reps: i.reps, rest: i.rest_seconds, image: i.exercises?.image ?? null, muscle: i.exercises?.muscle_group ?? null, superset: !!i.superset_next })) }));
 };
 
 export const KEYS = { plans: ["plans"], clients: ["clients"], exercises: ["exercises"], routines: ["routines"] } as const;
@@ -144,7 +146,7 @@ export function useArchive(table: "exercises" | "routine_templates") {
 }
 // file / keepUploaded (0057): igual que en ejercicios. Al terminar la subida el vídeo llega también a los planes activos que
 // tienen esta rutina (lo hace la base de datos), salvo donde Yeff grabó un vídeo personal.
-export type RoutineInput = { id?: string; name: string; category: string; minutes: number | null; video: string | null; items: { exercise_id: string; sets: number; reps: string; rest_seconds: number | null }[]; file?: File | null; keepUploaded?: boolean; hadUploaded?: boolean };
+export type RoutineInput = { id?: string; name: string; category: string; minutes: number | null; video: string | null; items: { exercise_id: string; sets: number; reps: string; rest_seconds: number | null; superset_next?: boolean }[]; file?: File | null; keepUploaded?: boolean; hadUploaded?: boolean };
 export function useSaveRoutine() {
   const qc = useQueryClient(), toast = useToast(), upload = useBackgroundUpload();
   return useMutation({
@@ -169,7 +171,7 @@ export function useSaveRoutine() {
 }
 
 // ---- Entrenamiento por días ----
-export type PlanItem = { image?: string | null; id: string; exerciseId?: string | null; position: number; sets: number; reps: string; rest: number | null; weight: number | null; name: string; muscle: string | null; equipment: string | null; videoRef: string | null; instructions: string | null };
+export type PlanItem = { superset?: boolean; image?: string | null; id: string; exerciseId?: string | null; position: number; sets: number; reps: string; rest: number | null; weight: number | null; name: string; muscle: string | null; equipment: string | null; videoRef: string | null; instructions: string | null };
 export type PlanDay = { id: string; weekday: number; week: number; name: string; minutes: number | null; category: string | null; videoRef: string | null; hasPersonalVideo: boolean; videoId?: string | null; templateId?: string | null; poster?: string | null; items: PlanItem[] };
 export type PlanLevel = "beginner" | "intermediate" | "advanced";
 export type TrainingPlan = { id: string; name: string; status: "active" | "finished"; startsOn: string; endsOn: string | null; level: PlanLevel | null; levelReason: string | null; reviewOn: string | null; coachNote: string | null; cycleWeeks: number; week: number; allDays: PlanDay[]; days: PlanDay[] };
@@ -233,7 +235,7 @@ export function useClearDay(clientId: string) {
   });
 }
 // 15-nov: Jeff ajusta series, repeticiones, descanso y peso de cada ejercicio en el plan de ESE cliente (no toca el catálogo).
-export type ItemPatch = { sets?: number; reps?: string; rest?: number | null; weight?: number | null };
+export type ItemPatch = { sets?: number; reps?: string; rest?: number | null; weight?: number | null; superset?: boolean };   // superset: biserie con el siguiente (0067)
 export function useSetItem(clientId: string) {
   const qc = useQueryClient(), toast = useToast(), key = ["plans-of", clientId];
   return useMutation({
@@ -241,11 +243,12 @@ export function useSetItem(clientId: string) {
       const row: Record<string, unknown> = {};
       if (v.patch.sets !== undefined) row.sets = v.patch.sets; if (v.patch.reps !== undefined) row.reps = v.patch.reps;
       if (v.patch.rest !== undefined) row.rest_seconds = v.patch.rest; if (v.patch.weight !== undefined) row.target_weight = v.patch.weight;
+      if (v.patch.superset !== undefined) row.superset_next = v.patch.superset;
       const { error } = await db().from("plan_items").update(row).eq("id", v.itemId); if (error) throw error;
     },
     onMutate: async (v) => { await qc.cancelQueries({ queryKey: key }); const prev = qc.getQueryData<TrainingPlan[]>(key);
       qc.setQueryData<TrainingPlan[]>(key, (l) => patchPlans(l, (ds) => ds.map((d) => ({ ...d, items: d.items.map((i) => (i.id === v.itemId ? { ...i, ...v.patch } : i)) })))); return { prev }; },
-    onError: (_e, _v, ctx) => { qc.setQueryData(key, ctx?.prev); toast("No pudimos guardar el cambio. Inténtalo de nuevo.", true); },
+    onError: (e, v, ctx) => { qc.setQueryData(key, ctx?.prev); toast(v.patch.superset !== undefined && (missingColumn(e as { code?: string; message?: string }) || (e as { code?: string }).code === "PGRST204") ? "Las biseries todavía no están activas en la base de datos (falta la actualización 0067)." : "No pudimos guardar el cambio. Inténtalo de nuevo.", true); },
     onSuccess: () => notifyPlan(clientId, "training"),
   });
 }

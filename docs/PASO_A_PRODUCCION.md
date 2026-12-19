@@ -73,6 +73,7 @@ Quien cambie claves, dominios, variables o tareas programadas debe **actualizar 
 - [ ] **`0064_estandar_en_rutinas.sql`** (22-nov, noche): pone 3 × 15-20 / 120 s en todas las rutinas del catálogo y planes activos (copia en `estandar_0064_backup`; el `update` para volver atrás está en la cabecera). Solo datos. Confirmar: `select count(*) from public.template_items where reps <> '15-20';` → 0.
 - [ ] **`0065_eliminar_ejercicio.sql`** (10-dic): "Eliminar ejercicio" en el catálogo (lo quita de rutinas y planes y lo borra). Sin ella, el botón falla con "No pudimos eliminarlo". "Borrar plan" no la necesita. Confirmar: `select to_regprocedure('public.delete_exercise(uuid)') is not null;` → `true`.
 - [ ] **`0066_cambiar_plan_cliente.sql`** (18-dic): cancelar o asignar el plan de un cliente pasa por `set_client_plan`, que confirma o falla (antes podía decir "Plan actualizado" sin guardar). Sin ella, la app escribe directo y avisa si no se guardó. Confirmar: `select to_regprocedure('public.set_client_plan(uuid,uuid)') is not null;` → `true`.
+- [ ] **`0067_biseries.sql`** (18-dic): biseries en rutinas y planes (columna `superset_next`, y `save_routine`, `assign_day`, `copy_plan_week` y `portal_boot` la guardan, copian y envían). Sin ella, las rutinas se ven como antes y "Unir con el de abajo" no se guarda (en la ficha avisa que falta esta actualización; en el editor de rutina se guarda la rutina sin la biserie). Compatible con `main`.
 
 ## 4. Bunny Stream
 - [ ] Crear cuenta y biblioteca; poner las variables en Netlify (y Vercel).
