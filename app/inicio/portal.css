@@ -1559,3 +1559,20 @@ html{overflow-x:hidden; max-width:100%;} body{overflow-x:clip; max-width:100%;}
   .dh-chip i{width:16px;height:16px}
   .day-hero .streak-strip{margin-top:12px;padding-top:12px}
 }
+/* 18-dic: en el celular la fila de "Tus próximas sesiones" se apretaba (hora en 4 renglones, "Calendario" salido del botón):
+   la hora y el estado arriba, los botones en su propio renglón debajo. Ningún botón se encoge por debajo de su texto. */
+.sess-acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sess-acts .mini-btn,.sess-acts .cal-add-two a{white-space:nowrap;flex:0 0 auto}
+.sess-time{white-space:nowrap}
+@media (max-width:620px){
+  .sess-row{flex-wrap:wrap}
+  .sess-row .sess-body{flex:1 1 0;min-width:0}
+  .sess-acts{flex:1 0 100%;padding-left:58px}
+}
+/* 18-dic: los botones de "Tu plan de hoy" en celulares angostos: ícono más pequeño y, en los más angostos, sin ícono */
+@media (max-width:400px){.tdp-tab{gap:8px;padding:10px}.tdp-ic{width:28px;height:28px;border-radius:9px}.tdp-txt b{font-size:14px}}
+@media (max-width:370px){.tdp-tab .tdp-ic{display:none}.tdp-tab.done .tdp-ic{display:inline-flex}}
+/* 18-dic: el ícono de "Calendario" quedaba encima del texto (los svg son bloque por la base de estilos): ícono y texto en una línea */
+.mini-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.mini-btn svg{display:inline-block;flex:none}
+@media (max-width:400px){.sess-acts{padding-left:0}.sess-acts .mini-btn,.sess-acts .cal-add-two a{flex:1 0 auto}}

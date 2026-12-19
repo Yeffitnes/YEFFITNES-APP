@@ -54,7 +54,12 @@ const logNewer = (it, reps) => sql(`with w as (insert into workout_logs (workspa
     await step(`[${tag}] plan ya terminado: no sale`, async () => { it = reset(); sql(`update training_plans set status='finished' where client_id='${CID}'`); await panel(); if (await p.locator(".wadv-card").count()) throw new Error("sale"); });
     await step(`[${tag}] aceptar al revisar el entrenamiento también lo quita del panel`, async () => {
       it = reset(); await p.goto(`${U}/coach/revisar`, { waitUntil: "networkidle" }); await p.waitForTimeout(1200); await p.locator(".rv-old-head").first().click(); await p.waitForTimeout(800);
-      const w = p.locator(".wadv").first(); await w.screenshot({ path: `${S}/adv_detail_${tag}.png` }); await w.getByRole("button", { name: "Aceptar" }).click(); await p.waitForTimeout(1000);
+      const w = p.locator(".wadv").first(); await w.screenshot({ path: `${S}/adv_detail_${tag}.png` });
+      // 18-dic: en el celular "Aceptar" se encogía y el texto quedaba corrido; ningún botón puede quedar más angosto que su texto (también a 360 px)
+      if (mobile) for (const wpx of [390, 360]) { await p.setViewportSize({ width: wpx, height: 800 }); await p.waitForTimeout(200);
+        const cramped = await w.locator("button").evaluateAll((bs) => bs.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => `${x.innerText} ${x.clientWidth}/${x.scrollWidth}`));
+        if (cramped.length) throw new Error(`a ${wpx}px: ${cramped.join(", ")}`); }
+      if (mobile) { await p.setViewportSize({ width: 360, height: 800 }); await w.screenshot({ path: `${S}/adv_detail_360.png` }); } await w.getByRole("button", { name: "Aceptar" }).click(); await p.waitForTimeout(1000);
       if (!/Plan actualizado: 37,5 kg/.test(await w.innerText())) throw new Error(await w.innerText()); await panel(); if (await p.locator(".wadv-card").count()) throw new Error("sigue en el panel");
     });
   }

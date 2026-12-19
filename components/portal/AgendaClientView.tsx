@@ -67,9 +67,9 @@ export function AgendaClientView() {
             <div style={{ marginTop: 6 }}>{upcoming.map((b) => { const d = new Date(b.startsAt), left = cancelLeft(b, now), live = d.getTime() <= now.getTime();
               return (<div key={b.id} className="sess-row"><div className="sess-date"><div className="dow">{DAY3[(d.getDay() + 6) % 7]}</div><div className="dnum">{d.getDate()}</div></div>
                 <div className="sess-body"><div className="sess-time">{hhmm(d)} — {b.duration} min</div><div className="sess-type">{KIND_LABEL[b.kind]}{b.bookedBy === "coach" ? " · Agendada por Yeff" : ""}</div></div><span className="sess-tag">{live ? "Ahora" : "Confirmada"}</span>
-                <AddToCalendar s={b} label="Calendario" />
+                <div className="sess-acts"><AddToCalendar s={b} label="Calendario" />
                 {left > 0 ? <button className="mini-btn ghost" disabled={cancel.isPending} onClick={() => cancel.mutate(b.id)} title="Solo puedes cancelar en los 10 minutos siguientes a reservar">Cancelar ({Math.ceil(left / 60_000)} min)</button>
-                  : !live && <Link className="mini-btn ghost" href={changeSessionLink(when(b.startsAt))}>Pedir cambio a Yeff</Link>}</div>); })}</div>
+                  : !live && <Link className="mini-btn ghost" href={changeSessionLink(when(b.startsAt))}>Pedir cambio a Yeff</Link>}</div></div>); })}</div>
           </div>
         </div>
       </div>

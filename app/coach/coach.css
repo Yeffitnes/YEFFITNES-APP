@@ -1015,7 +1015,10 @@ html{scroll-behavior:smooth;}
 .wadv-field input{width:52px;border:0;outline:0;background:none;font:inherit;font-size:16px;font-weight:700;color:var(--text);text-align:right;padding:0}
 .wadv-field i{font-style:normal;font-size:12.5px;color:var(--text-dim)}
 .wadv-edit .pd-btn{height:36px;padding:0 12px}
-@media (max-width:560px){.wadv-edit{width:100%;margin-left:0}.wadv-edit .pd-btn.primary{flex:1}}
+/* 18-dic: en el celular "Aceptar" se encogía (flex:1 deja que baje a 0 y el texto quedaba corrido): ningún botón se encoge por debajo
+   de su texto; "Aceptar" crece para llenar y, si no cabe la fila, "Descartar" pasa abajo. */
+.wadv-edit .pd-btn{flex:0 0 auto;white-space:nowrap}
+@media (max-width:560px){.wadv-edit{width:100%;margin-left:0}.wadv-edit .pd-btn{flex:1 0 auto}}
 .wadv-field.reps input{width:64px}
 .wadv-swap{font:inherit;font-size:12.5px;font-weight:600;color:var(--text-dim);background:none;border:0;padding:6px 2px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .wadv-noweight{font-size:12px;color:var(--text-dim)}
@@ -1667,3 +1670,13 @@ html{scroll-behavior:smooth;}
 .del-no:disabled,.del-yes:disabled{opacity:.6;cursor:default}
 .ex-del{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .tp-del{margin-top:12px}
+/* 18-dic: pestañas del catálogo (Ejercicios, Rutinas, Programas, Nutrición) en celulares de 360: no se encogen; si no caben, la
+   fila se desliza de lado (antes el texto se comía el espacio de alrededor). */
+.subtab-row{overflow-x:auto;scrollbar-width:none}
+.subtab-row::-webkit-scrollbar{display:none}
+.subtab-btn{flex:0 0 auto;white-space:nowrap}
+@media (max-width:400px){.subtab-btn{margin-right:14px}}
+/* 18-dic: en celulares angostos "Entrenamientos anteriores · 1 sin revisar · Ver" no cabía en una línea: baja a dos renglones */
+.rw-head{flex-wrap:wrap;row-gap:6px}
+.rw-head .card-tag,.rw-head .today-count{white-space:nowrap}
+.rw-head .rw-chev{margin-left:auto}

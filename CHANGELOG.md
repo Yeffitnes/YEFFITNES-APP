@@ -1,4 +1,15 @@
 # CHANGELOG
+## 2026-12-18 - Celular: botones apretados (el "Aceptar" de las sugerencias y otros)
+Pedido de Cristian: al revisar un entreno en el celular, el botón "Aceptar" de "Recomendado subir las repeticiones" se veía mal, con el texto corrido. Reproducido: el botón se encogía a 63 px (a 33 px en celulares de 360) porque tenía `flex:1` y podía bajar a cero.
+- **Sugerencias** (`app/coach/coach.css`, `.wadv-edit`): ningún botón se encoge por debajo de su texto. En el celular, "Aceptar" y "Descartar" llenan la fila; si no caben al lado de la casilla, "Descartar" pasa abajo, a todo lo ancho.
+- Con un escáner nuevo (`tests/e2e/cramped.js`, en `all.sh`) revisé las pantallas principales del coach y del cliente a 360 y 390 px. Arreglado:
+  - **Agenda del cliente, "Tus próximas sesiones":** la hora salía en 4 renglones, "Calendario" se salía del botón y "Cancelar" se partía. Ahora la hora y el estado van arriba y los botones en su propio renglón (`.sess-acts`). El ícono de los botones pequeños va en la misma línea que el texto (`.mini-btn`).
+  - **"Tu plan de hoy":** "Entrenamiento" se cortaba a 360 px. Ícono más pequeño, y sin ícono en los celulares más angostos.
+  - **Pestañas del catálogo** (Ejercicios, Rutinas, Programas, Nutrición): no se encogen; si no caben, se deslizan de lado.
+  - **"Entrenamientos anteriores · 1 sin revisar · Ver"** en la ficha: baja a dos renglones en vez de salirse.
+- `tests/e2e/advice.js` revisa que ningún botón de la sugerencia quede más angosto que su texto a 390 y 360 px.
+Revertir: `git revert` de este commit.
+
 ## 2026-12-16 - Hoy: "Tu plan de hoy" primero, con Entrenamiento y Nutrición en pestañas
 Pedido de Cristian: que el cliente, al entrar, vea primero su entrenamiento y su nutrición (antes quedaban abajo, después de los avisos), en botones como en Mi plan, sin que se pierdan los avisos de Yeff.
 - **Orden nuevo de Hoy** (`components/portal/HoyView.tsx`):
