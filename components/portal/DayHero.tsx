@@ -2,7 +2,7 @@
 // Encabezado de Hoy (14-nov, pedido de Cristian para la demo con Jeff): el saludo, "Tu día" y la racha en un panel oscuro con brillo
 // rojo, la estética de la marca. "Tu día" muestra lo que le toca hoy (entrenar, nutrición, hábitos, reporte) y lo que ya cumplió;
 // cada uno lleva a su sección. Solo aparece lo que Jeff le activó y lo que le toca hoy.
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { localDate, useClientNutrition, useMealLogs, useTodayReport } from "@/lib/queries";
 import { useHabitSpecs, useHabits } from "@/lib/extras";
 import { valueOf } from "@/lib/habits";
@@ -15,7 +15,11 @@ function useDayTasks(cid: string, features: string[], trainingToday: boolean, tr
   const today = localDate(), hasN = features.includes("nutrition") && hasPlan, hasR = features.includes("daily_report") && hasPlan;
   const nut = useClientNutrition(hasN ? cid : ""), ml = useMealLogs(hasN ? cid : "", today), rep = useTodayReport(cid, today, hasR);
   const hab = useHabits(hasPlan ? cid : "", 1), specs = useHabitSpecs(hasPlan ? cid : "");
+  // 19-dic: nutrición, hábitos y reporte vienen de datos que el servidor no tiene (y el celular sí, guardados): se suman después
+  // de montar. Antes el servidor dibujaba "0/2" y el celular "0/4", y React lanzaba el error de hidratación #425.
+  const [mounted, setMounted] = useState(false); useEffect(() => setMounted(true), []);
   if (!cid) return null;
+  if (!mounted) return trainingToday ? [{ key: "t", label: "Entrenar", done: trainingDone, anchor: "rutina" }] : [];
   const wd = todayWeekday(), meals = (nut.data?.meals ?? []).filter((m) => m.id && (m.weekday === null || m.weekday === wd));
   const out: Task[] = [];
   if (trainingToday) out.push({ key: "t", label: "Entrenar", done: trainingDone, anchor: "rutina" });

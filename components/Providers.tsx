@@ -1,4 +1,5 @@
 "use client";
+import { KeyboardCare } from "@/components/ui/KeyboardCare";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { UploadProvider } from "@/lib/upload-manager";
@@ -37,7 +38,7 @@ export function Providers({ workspaceId, profileId = "", name = "", prefetch = t
     return () => clearTimeout(t); }, [qc, me?.id]);
   return (
     <QueryClientProvider client={qc}><Ws.Provider value={workspaceId}><Prof.Provider value={{ profileId, name }}><Toast.Provider value={show}><UploadProvider toast={show}>
-      {children}</UploadProvider>{toast && <div role="status" className={`toast${toast.err ? " err" : ""}`}>{toast.msg}</div>}
+      <KeyboardCare />{children}</UploadProvider>{toast && <div role="status" className={`toast${toast.err ? " err" : ""}`}>{toast.msg}</div>}
     </Toast.Provider></Prof.Provider></Ws.Provider></QueryClientProvider>
   );
 }

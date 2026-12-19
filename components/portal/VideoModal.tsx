@@ -1,16 +1,19 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { BrandLoader } from "@/components/ui/BrandLoader";
+import { ToBody, useOverlay } from "@/components/ui/Overlay";
 // Reproductor del diseño (modal oscuro). Vídeos de YouTube sin cookies, siempre dentro de la app: 22-nov se quitó "Ábrelo en
 // YouTube" (Cristian: ningún enlace puede sacar a la persona de la app).
 export function VideoModal({ ytId, title, sub, onClose }: { ytId: string; title: string; sub?: string; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null), [ready, setReady] = useState(false);
+  useOverlay(closeRef);
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", k); closeRef.current?.focus();
+    window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
   return (
+    <ToBody>
     <div className="video-modal-backdrop open" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="video-modal" role="dialog" aria-modal="true" aria-label={title}>
         <div className="video-modal-stage">{!ready && <div style={{ position: "absolute", inset: 0, zIndex: 2, pointerEvents: "none" }}><BrandLoader dark label="Cargando vídeo" height={0} /></div>}<iframe onLoad={() => setReady(true)} src={`https://www.youtube-nocookie.com/embed/${ytId}?rel=0&modestbranding=1&autoplay=1`} title={title} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen /></div>
@@ -20,6 +23,7 @@ export function VideoModal({ ytId, title, sub, onClose }: { ytId: string; title:
         </div>
       </div>
     </div>
+    </ToBody>
   );
 }
 export const PLAY_PATH = "M6 4l11 6-11 6V4z";

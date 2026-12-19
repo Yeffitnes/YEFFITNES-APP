@@ -265,3 +265,9 @@ button, a, [role="button"], input, select, textarea { -webkit-tap-highlight-colo
 .bis-group .tp-items{margin-bottom:0}
 .bis-next{font-size:11.5px;font-weight:700;color:var(--ink,#0A0910);margin:2px 0 8px}
 .bis-next b{color:#c81c3d}
+
+/* 19-dic: con una ventana abierta (vídeo, formulario) la página de atrás no se desplaza; al cerrarla queda donde estaba. */
+html.overlay-open,html.overlay-open body{overflow:hidden}
+.modal-backdrop,.video-modal-backdrop{overscroll-behavior:contain}
+/* 19-dic: con el teclado abierto en el celular, el menú de abajo (Hoy, Plan, Agenda…) se esconde en vez de subirse encima del teclado. */
+html.kb-open .bottom-nav{display:none !important}
