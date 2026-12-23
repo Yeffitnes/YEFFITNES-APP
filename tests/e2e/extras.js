@@ -20,11 +20,11 @@ const U = "http://localhost:3000";
   });
   await step("rutina: guardar serie → temporizador de descanso", async () => {
     await c.locator(".ex-row", { hasText: "Sentadilla" }).click(); await c.waitForSelector(".ex-panel");
-    await c.getByRole("button", { name: "Guardar serie 1" }).click(); await c.waitForSelector(".rest-bar", { timeout: 3000 });
-    const t = await c.locator(".rest-bar").innerText(); await c.screenshot({ path: `${S}/x_rest.png` });
-    await c.locator(".rest-bar").getByRole("button", { name: "+15 s" }).click();
-    const t2 = await c.locator(".rest-bar").innerText(); await c.locator(".rest-bar").getByRole("button", { name: "Saltar" }).click();
-    if (await c.locator(".rest-bar").count()) throw new Error("no se cerró"); return `${t.split("\n")[0]} → +15 → ${t2.split("\n")[0]}`;
+    await c.getByRole("button", { name: "Guardar serie 1" }).click(); await c.waitForSelector(".rest-bar, .rdock", { timeout: 3000 });
+    const t = await c.locator(".rest-bar, .rdock").innerText(); await c.screenshot({ path: `${S}/x_rest.png` });
+    await c.locator(".rest-bar, .rdock").getByRole("button", { name: "+15 s" }).click();
+    const t2 = await c.locator(".rest-bar, .rdock").innerText(); await c.locator(".rest-bar, .rdock").getByRole("button", { name: "Saltar" }).click();
+    if (await c.locator(".rest-bar, .rdock").count()) throw new Error("no se cerró"); return `${t.split("\n")[0]} → +15 → ${t2.split("\n")[0]}`;
   });
   await step("récord: 42,5 kg supera su mejor 40 kg", async () => {
     await c.getByLabel("Peso serie 2 en kilos").fill("42.5"); await c.getByRole("button", { name: "Guardar serie 2" }).click();
@@ -32,7 +32,7 @@ const U = "http://localhost:3000";
     await c.screenshot({ path: `${S}/x_record.png` }); await c.locator(".rec-pop").click(); return t.slice(0, 100);
   });
   await step("sin señal: la serie se guarda en el teléfono y se envía al volver", async () => {
-    await c.locator(".rest-bar").getByRole("button", { name: "Saltar" }).click().catch(() => {});
+    await c.locator(".rest-bar, .rdock").getByRole("button", { name: "Saltar" }).click().catch(() => {});
     await cc.setOffline(true); await c.waitForTimeout(300);
     await c.getByRole("button", { name: "Guardar serie 3" }).click(); await c.waitForTimeout(600);
     const banner = await c.locator(".off-banner").innerText(); const on = /3\/3/.test(await c.locator(".ex-row", { hasText: "Sentadilla" }).innerText()) ? 1 : 0;   // al completarlo, la rutina pasa sola al siguiente ejercicio

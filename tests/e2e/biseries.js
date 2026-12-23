@@ -63,12 +63,12 @@ const over = (p) => p.evaluate(() => document.documentElement.scrollWidth - inne
     const save1 = async () => { await c.getByRole("spinbutton", { name: "Repeticiones serie 1" }).first().fill("15"); await c.getByRole("button", { name: "Guardar serie 1" }).first().click(); };
     await save1(); await c.waitForTimeout(900);
     if ((await rowB.getAttribute("aria-expanded")) !== "true") throw new Error("no abrió B");
-    if (await c.locator(".rest-bar").count()) throw new Error("dio descanso entre A y B");
-    await save1(); await c.waitForSelector(".rest-bar", { timeout: 3000 });
-    const r = await c.locator(".rest-bar").innerText(); if (!/ronda lista/i.test(r)) throw new Error(`descanso: ${r.slice(0, 80)}`);
+    if (await c.locator(".rest-bar, .rdock").count()) throw new Error("dio descanso entre A y B");
+    await save1(); await c.waitForSelector(".rest-bar, .rdock", { timeout: 3000 });
+    const r = await c.locator(".rest-bar, .rdock").innerText(); if (!/ronda lista/i.test(r)) throw new Error(`descanso: ${r.slice(0, 80)}`);
     if ((await rowA.getAttribute("aria-expanded")) !== "true") throw new Error("no volvió a A");
     await c.screenshot({ path: `${S}/ss_ronda.png` });
-    await c.locator(".rest-bar").getByRole("button", { name: "Saltar" }).click().catch(() => {});
+    await c.locator(".rest-bar, .rdock").getByRole("button", { name: "Saltar" }).click().catch(() => {});
     return r.split("\n")[0];
   });
 

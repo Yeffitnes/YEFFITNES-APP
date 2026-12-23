@@ -1710,3 +1710,65 @@ html{overflow-x:hidden; max-width:100%;} body{overflow-x:clip; max-width:100%;}
 .rest-bar .rest-txt b{font-size:30px;line-height:1}
 .rest-big{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08)}
 .rest-bar button:not(.rest-main){height:42px;padding:0 14px;font-size:13.5px}
+
+/* 23-dic: descanso entre series en grande (panel abajo). Distinto del cronómetro por tiempo: no ocupa toda la pantalla, barra que se
+   vacía en vez de anillo, la rutina sigue visible arriba. */
+.rdock{position:fixed;left:50%;transform:translateX(-50%);bottom:28px;z-index:80;width:min(520px,calc(100% - 20px));
+  padding:14px 16px 14px;border-radius:26px;color:#fff;border:1px solid rgba(247,37,75,.45);
+  background:radial-gradient(120% 120% at 0% 0%,rgba(247,37,75,.34),transparent 58%),linear-gradient(180deg,#17141E,#0A0910);
+  box-shadow:0 -10px 40px -18px rgba(247,37,75,.65),0 24px 50px -20px rgba(0,0,0,.6);animation:rdin .26s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes rdin{from{transform:translate(-50%,40px);opacity:0}to{transform:translateX(-50%);opacity:1}}
+@media (max-width:1020px){.rdock{bottom:max(74px, calc(60px + env(safe-area-inset-bottom)))}}
+.rdock-head{display:flex;align-items:center;gap:10px;min-width:0}
+.rdock-tag{flex:none;display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 11px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font-family:var(--font-mono),monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.rdock-tag i{width:7px;height:7px;border-radius:50%;background:var(--neon);box-shadow:0 0 8px rgba(247,37,75,.9);animation:rdblink 1.4s ease-in-out infinite}
+@keyframes rdblink{50%{opacity:.35}}
+.rdock-of{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:700;color:rgba(255,255,255,.7)}
+.rdock-min{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;cursor:pointer}
+.rdock-num{font-family:var(--font-mono),monospace;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.05em;line-height:.95;text-align:center;font-size:min(30vw,130px);margin:12px 0 10px}
+.rdock.done .rdock-num{font-family:var(--font-display),sans-serif;letter-spacing:-.03em;font-size:min(16vw,72px);color:#ff6b86}
+.rdock-track{height:10px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+.rdock-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ff5a78,var(--neon));box-shadow:0 0 14px rgba(247,37,75,.8);transition:width .25s linear}
+.rdock-next{margin:10px 0 12px;text-align:center;font-size:14px;color:rgba(255,255,255,.65)}
+.rdock-next b{color:#fff}
+.rdock-acts{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px}
+.rdock-acts.one{grid-template-columns:1fr}
+.rdock-btn{height:54px;border-radius:16px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap}
+.rdock-btn.primary{background:#fff;color:var(--ink);border-color:#fff;box-shadow:0 0 0 3px rgba(247,37,75,.35)}
+.rdock-presets{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.rdock-presets span{font-size:11.5px;color:rgba(255,255,255,.5);margin-right:2px}
+.rdock-presets button{height:30px;padding:0 11px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:transparent;color:rgba(255,255,255,.85);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+body.has-rest-dock .main{padding-bottom:440px}
+@media (orientation:landscape) and (max-height:560px){
+  .rdock{display:grid;grid-template-columns:1fr auto;column-gap:16px;align-items:center;width:min(760px,calc(100% - 20px))}
+  .rdock-head,.rdock-track,.rdock-next,.rdock-presets{grid-column:1 / -1}
+  .rdock-num{font-size:min(22vh,90px);margin:6px 0}
+  .rdock-acts{grid-row:2;grid-column:2;grid-template-columns:repeat(3,auto)}
+  .rdock-presets{display:none}
+}
+/* Temporizador a mano en la rutina */
+.routine-progress-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rp-timer{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap}
+.rp-timer:hover{border-color:var(--ink)}
+/* Ajustes del cliente */
+.cs-h{font-family:var(--font-display),sans-serif;font-size:17px;font-weight:700}
+.cs-sub{margin:4px 0 12px;font-size:13px;color:var(--text-dim);line-height:1.45}
+.cs-opts{display:grid;gap:10px}
+.cs-opt{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:16px;border:1px solid var(--line);background:#fff;font:inherit;text-align:left;cursor:pointer;color:var(--text)}
+.cs-opt.on{border-color:rgba(247,37,75,.6);box-shadow:0 10px 24px -18px rgba(247,37,75,.95)}
+.cs-prev{flex:none;width:86px;height:58px;border-radius:12px;background:var(--ink);display:flex;flex-direction:column;justify-content:center;gap:5px;padding:0 9px;color:#fff;overflow:hidden}
+.cs-prev b{font-family:var(--font-mono),monospace;font-weight:600}
+.cs-prev i{display:block;height:4px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden}
+.cs-prev u{display:block;width:62%;height:100%;background:var(--neon)}
+.cs-prev.big b{font-size:24px;line-height:1;text-align:center}
+.cs-prev.small{justify-content:flex-end;padding-bottom:7px;background:linear-gradient(180deg,#f2f2f5 0 55%,var(--ink) 55%)}
+.cs-prev.small b{font-size:11px;margin-top:-2px}
+.cs-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.cs-txt b{display:flex;align-items:center;gap:8px;font-size:15px}
+.cs-txt em{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:var(--ink);color:#fff}
+.cs-txt small{font-size:12.5px;color:var(--text-dim);line-height:1.4}
+.cs-radio{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line)}
+.cs-opt.on .cs-radio{border:6px solid var(--ink);box-shadow:0 0 0 2px rgba(247,37,75,.4)}
+.cs-foot{margin:12px 0 0;font-size:11.5px;color:var(--text-faint,var(--text-dim))}
+.side-client-acts{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.side-cfg{background:none;border:0;color:rgba(255,255,255,.75);font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:0}

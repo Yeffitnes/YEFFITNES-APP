@@ -6,8 +6,9 @@ const step = async (n, fn) => { try { console.log("OK  ", n, (await fn()) ?? "")
   const p = await (await ctxFor(b, "camila", true)).newPage(); watch(p, "camila", errs);
   await p.goto("http://localhost:3000/inicio", { waitUntil: "networkidle" }); await p.waitForTimeout(1500);
   const g = p.getByRole("button", { name: "Entendido" }); if (await g.count()) await g.first().click();
-  const row = (i) => p.locator(".exercise-list > div").nth(i), bar = () => p.locator(".rest-bar");
+  const row = (i) => p.locator(".exercise-list > div").nth(i), bar = () => p.locator(".rest-bar, .rdock");
   const save = async (i, n) => {
+    const min = p.locator(".rdock .rdock-min"); if (await min.count()) await min.click();   // 23-dic: el panel grande tapa las series; se hace pequeño
     const r = row(i).locator(`input[aria-label="Repeticiones serie ${n}"]`); if (!(await r.inputValue())) await r.fill("13");
     const w = row(i).locator(`input[aria-label="Peso serie ${n} en kilos"]`); if (!(await w.inputValue())) await w.fill("10");
     await row(i).locator(".set-save").nth(n - 1).click(); await p.waitForTimeout(1000);

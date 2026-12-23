@@ -4,27 +4,19 @@
 // en el suelo." Pantalla completa, solo el reloj: números enormes dentro de un anillo, el nombre del ejercicio y la serie.
 //  - TimedFocus: hace las series que faltan seguidas, sin tocar nada: Prepárate 5 → trabajo → descanso → Prepárate 5 → …
 //    Cada serie terminada se guarda sola. Dentro de una biserie hace una sola serie (lo que sigue lo decide la biserie).
-//  - RestFocus: el descanso normal (el de la barra) en grande, con −15, +15 y Saltar.
+//  El descanso entre series normales NO usa esta pantalla (23-dic): va en el panel de abajo (RestTimer), para no confundirlos.
 // Los tiempos se calculan con la hora de fin: si la pantalla se bloquea un momento, al volver el reloj sigue bien. Mientras está
 // abierta se pide mantener la pantalla encendida (si el teléfono lo permite).
 import { useEffect, useRef, useState } from "react";
 import { ToBody, useOverlay } from "@/components/ui/Overlay";
 import { Icon } from "@/components/ui/Icon";
 import { ExPic } from "@/components/ExPic";
-import { beep, primeSound, tick, type Rest } from "./WorkoutExtras";
+import { beep, primeSound, tick } from "./WorkoutExtras";
+import { useWakeLock } from "@/lib/wakelock";
 
 const fmt = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : String(s));
 export const PREP = 5;
 
-function useWakeLock() {
-  useEffect(() => {
-    let lock: { release: () => Promise<void> } | null = null, gone = false;
-    const get = async () => { try { const wl = (navigator as unknown as { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } }).wakeLock; if (wl && !gone && document.visibilityState === "visible") lock = await wl.request("screen"); } catch { /* sin permiso */ } };
-    const vis = () => { if (document.visibilityState === "visible") void get(); };
-    void get(); document.addEventListener("visibilitychange", vis);
-    return () => { gone = true; document.removeEventListener("visibilitychange", vis); void lock?.release().catch(() => {}); };
-  }, []);
-}
 function useNow(on: boolean) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { if (!on) return; setNow(Date.now()); const t = setInterval(() => setNow(Date.now()), 200); return () => clearInterval(t); }, [on]);
@@ -118,36 +110,6 @@ export function TimedFocus({ name, image, work, rest, sets, startSet, single, on
             {st.phase === "work" ? <button type="button" className="fx-btn" onClick={finishNow}>Terminar</button> : st.phase === "rest" ? <button type="button" className="fx-btn" onClick={skip}>Saltar</button> : <button type="button" className="fx-btn" onClick={() => add(10)} aria-label="10 segundos más para prepararme">+10 s</button>}
           </div>
         ) : <div className="fx-acts"><button type="button" className="fx-btn fx-primary" onClick={onClose}>Cerrar</button></div>}
-      </div>
-    </ToBody>
-  );
-}
-
-// El descanso de la barra, en grande. Cambia el mismo descanso (la barra y esta pantalla muestran lo mismo).
-export function RestFocus({ rest, onChange, onClose }: { rest: Rest; onChange: (r: Rest | null) => void; onClose: () => void }) {
-  const closeRef = useRef<HTMLButtonElement>(null);
-  useOverlay(closeRef); useWakeLock();
-  const now = useNow(true), left = Math.ceil((rest.end - now) / 1000);
-  useEffect(() => { if (left <= 0) { const t = setTimeout(onClose, 1800); return () => clearTimeout(t); } }, [left <= 0]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
-  const add = (s: number) => onChange({ ...rest, end: Math.max(Date.now() + 1000, rest.end + s * 1000), total: Math.max(1, rest.total + s) });
-  return (
-    <ToBody>
-      <div className="fx fx-rest" role="dialog" aria-modal="true" aria-label="Descanso">
-        <div className="fx-top">
-          <span className="fx-pic fx-pic-ph"><Icon name="clock" size={18} /></span>
-          <div className="fx-title"><b>Descanso</b><small>{rest.label}</small></div>
-          <button ref={closeRef} type="button" className="fx-x" onClick={onClose} aria-label="Volver a la rutina"><Icon name="close" size={18} /></button>
-        </div>
-        <div className="fx-main">
-          <Clock phase={left > 0 ? "rest" : "end"} left={left} total={rest.total} paused={false} />
-          <p className="fx-cap" aria-live="polite">{left > 0 ? "Respira. La siguiente serie te espera." : "¡A la siguiente serie!"}</p>
-        </div>
-        <div className="fx-acts">
-          <button type="button" className="fx-btn" onClick={() => add(-15)} aria-label="Quitar 15 segundos">−15 s</button>
-          <button type="button" className="fx-btn fx-primary" onClick={() => { onChange(null); onClose(); }}>Saltar</button>
-          <button type="button" className="fx-btn" onClick={() => add(15)} aria-label="15 segundos más">+15 s</button>
-        </div>
       </div>
     </ToBody>
   );

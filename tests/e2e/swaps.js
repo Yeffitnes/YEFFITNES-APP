@@ -42,7 +42,7 @@ const U = "http://localhost:3000";
   });
   await step("tras registrar una serie ya no se puede volver", async () => {
     await c.getByLabel("Peso serie 1 en kilos").fill("30"); await c.getByRole("button", { name: "Guardar serie 1" }).click(); await c.waitForTimeout(1500);
-    const skip = c.locator(".rest-bar").getByRole("button", { name: "Saltar" }); if (await skip.count()) await skip.click();
+    const skip = c.locator(".rest-bar, .rdock").getByRole("button", { name: "Saltar" }); if (await skip.count()) await skip.click();
     const back = await c.getByRole("button", { name: `Volver a ${orig}` }).count();
     const name = sql(`select exercise_name from set_logs s join workout_logs w on w.id = s.workout_log_id where w.client_id = '${process.env.CLIENT_ID}' and w.log_date = (now() at time zone 'America/Bogota')::date and s.set_number = 1 order by s.created_at desc limit 1`);
     if (back || name !== alt) throw new Error(`volver=${back} serieGuardadaComo=${name}`); return `serie guardada como ${name}`;

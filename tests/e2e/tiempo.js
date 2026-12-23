@@ -74,20 +74,48 @@ const over = (p) => p.evaluate(() => document.documentElement.scrollWidth - inne
     if (n !== "2") throw new Error(`series por tiempo guardadas: ${n}`); return "2 series de 6 s";
   });
 
-  await step("Descanso de un ejercicio normal: barra grande y, al tocarla, en pantalla completa con −15/+15/Saltar", async () => {
+  await step("Descanso entre series (23-dic): panel grande abajo, distinto del cronómetro; −15/+15, volver a contar, pequeño y grande", async () => {
     const row = c.locator("#rutina .ex-row").nth(1); if ((await row.getAttribute("aria-expanded")) !== "true") await row.click();
     await c.getByRole("spinbutton", { name: "Repeticiones serie 1" }).first().fill("12");
     await c.getByRole("button", { name: "Guardar serie 1" }).first().click();
-    await c.locator(".rest-bar").waitFor({ timeout: 3000 });
-    const fs = await c.locator(".rest-bar .rest-txt b").evaluate((e) => parseFloat(getComputedStyle(e).fontSize)); if (fs < 26) throw new Error(`descanso pequeño: ${fs}px`);
-    await c.locator(".rest-main").click(); const fx = c.locator(".fx-rest"); await fx.waitFor();
-    const a = await fx.locator(".fx-num").innerText(); await fx.getByRole("button", { name: "15 segundos más" }).click(); await c.waitForTimeout(300);
-    const b2 = await fx.locator(".fx-num").innerText();
+    const d = c.locator(".rdock"); await d.waitFor({ timeout: 3000 });
+    if (await c.locator(".fx").count()) throw new Error("abrió la pantalla del cronómetro por tiempo");
+    const fs = await d.locator(".rdock-num").evaluate((e) => parseFloat(getComputedStyle(e).fontSize)); if (fs < 90) throw new Error(`descanso pequeño: ${fs}px`);
+    if (!/Sigue: Serie 2 de/i.test(await d.innerText())) throw new Error("no dice qué sigue");
     const sec = (t) => t.includes(":") ? Number(t.split(":")[0]) * 60 + Number(t.split(":")[1]) : Number(t);
-    if (sec(b2) - sec(a) < 13) throw new Error(`+15 no sumó: ${a} → ${b2}`);
-    await c.screenshot({ path: `${S}/tiempo_descanso_grande.png` });
-    await fx.getByRole("button", { name: "Saltar" }).click(); await fx.waitFor({ state: "detached" });
-    if (await c.locator(".rest-bar").count()) throw new Error("la barra siguió después de saltar"); return `${a} → ${b2}`;
+    const a = await d.locator(".rdock-num").innerText(); await d.getByRole("button", { name: "+15 s" }).click(); await c.waitForTimeout(300);
+    const b2 = await d.locator(".rdock-num").innerText(); if (sec(b2) - sec(a) < 13) throw new Error(`+15 no sumó: ${a} → ${b2}`);
+    await d.getByRole("button", { name: "30 s" }).click(); await c.waitForTimeout(300);
+    const c3 = sec(await d.locator(".rdock-num").innerText()); if (c3 > 30 || c3 < 28) throw new Error(`volver a contar 30 s: ${c3}`);
+    const r = await d.boundingBox(); if (r.y + r.height > 844 - 60) throw new Error("tapa el menú de abajo");
+    await c.screenshot({ path: `${S}/descanso_panel.png` });
+    await d.getByRole("button", { name: "Hacer pequeño el descanso" }).click(); await c.locator(".rest-bar").waitFor();
+    await c.locator(".rest-main").click(); await d.waitFor();
+    await d.getByRole("button", { name: "Saltar" }).click(); await d.waitFor({ state: "detached" });
+    if (await c.locator(".rest-bar, .rdock").count()) throw new Error("siguió después de saltar"); return `${a} → ${b2} → ${c3} s`;
+  });
+
+  await step("Temporizador a mano en la rutina: abre el mismo panel con 1 minuto", async () => {
+    await c.getByRole("button", { name: "Temporizador" }).click(); const d = c.locator(".rdock"); await d.waitFor();
+    const t = await d.locator(".rdock-num").innerText(); if (!/^(1:00|0:59|0:58)$/.test(t)) throw new Error(t);
+    await d.getByRole("button", { name: "Saltar" }).click(); await d.waitFor({ state: "detached" }); return t;
+  });
+
+  await step("Ajustes del perfil: el descanso pequeño queda guardado; predeterminado grande", async () => {
+    await c.getByRole("button", { name: "Mi perfil" }).click(); await c.getByRole("menuitem", { name: "Ajustes" }).click();
+    const m = c.locator(".modal-box"); await m.waitFor();
+    if ((await m.getByRole("radio", { name: /Grande/ }).getAttribute("aria-checked")) !== "true") throw new Error("el predeterminado no es Grande");
+    await m.screenshot({ path: `${S}/ajustes_descanso.png` });
+    await m.getByRole("radio", { name: /Pequeño/ }).click(); await m.getByRole("button", { name: "Cerrar" }).click();
+    await c.reload({ waitUntil: "networkidle" }); await c.waitForTimeout(700);
+    await c.getByRole("button", { name: "Temporizador" }).click(); await c.locator(".rest-bar").waitFor();
+    if (await c.locator(".rdock").count()) throw new Error("salió grande con Pequeño elegido");
+    await c.locator(".rest-bar").getByRole("button", { name: "Saltar" }).click();
+    await c.evaluate(() => localStorage.removeItem("yf.restView"));
+  });
+
+  await step("Hoy ya no muestra la tarjeta 'Día completado'", async () => {
+    if (await c.locator(".dc-guide").count()) throw new Error("sigue la tarjeta");
   });
 
   await step("Mi plan: cabecera del programa, semana con número de día y el día con su título completo", async () => {

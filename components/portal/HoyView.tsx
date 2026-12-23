@@ -21,7 +21,6 @@ import { useProfile } from "@/components/Providers";
 import { FeatureGate } from "@/components/FeatureGate";
 import { ReportCard } from "./ReportCard";
 import { TrainingGuide } from "./TrainingGuide";
-import { DayDone } from "./DayDone";
 import { FeaturedVideo, NutritionTodayCard, ObjectiveCard, ProgressCard, SessionCard, SessionSoon } from "./HoySide";
 import { AvisosBar, TodayPlan, type TrainStatus } from "./TodayPlan";
 import { CHECK_ICON } from "./icons";
@@ -30,7 +29,7 @@ import { DAY_LONG, weekDates } from "@/lib/week";
 import { Icon } from "@/components/ui/Icon";
 import { QuickRow } from "./QuickRow";
 import { RoutineVideo } from "./RoutineVideo";
-import { SsGroup, SsLetter, ssBlocks, ssName } from "@/components/Superset";
+import { SsGroup, SsLetter, ssBlocks, ssLetter, ssName } from "@/components/Superset";
 import { DayTitle, dayIndex } from "./DayTitle";
 import { isBunnyRef, ytThumb } from "@/lib/video-poster";
 import { PendingSection, PlanWait } from "./LockedPanel";
@@ -129,7 +128,6 @@ export function HoyView() {
       </div>
       </section>
       {me.data && (me.data.features.includes("daily_report") ? (plan ? <ReportCard clientId={cid} /> : <div style={{ marginBottom: 12 }}><PlanWait kind="report" /></div>) : <div style={{ marginBottom: 12 }}><FeatureGate features={me.data.features} feature="daily_report" name={name}><span /></FeatureGate></div>)}
-      <DayDone cid={cid} features={me.data?.features ?? []} trainingToday={!!day} trainingDone={!!logToday?.completed} />
       <FeaturedVideo />
       <div className="dash-grid">
         <SessionCard cid={cid} />
@@ -172,10 +170,10 @@ function Routine({ cid, day, title, items: planned, log, logs, today, guide, pro
       const k = blk.findIndex((x) => x.id === i.id), next = blk.slice(k + 1).find((x) => left(x) > 0), again = blk.find((x) => left(x) > 0), r = blk[blk.length - 1].rest;
       if (next) { setRest(null); setOpen(next.id); }
       else {
-        if (again && r && r > 0) { primeSound(); setRest({ end: Date.now() + r * 1000, total: r, label: `${ssName(blk.length)} · ronda lista` }); } else setRest(null);
+        if (again && r && r > 0) { primeSound(); setRest({ end: Date.now() + r * 1000, total: r, label: `${ssName(blk.length)} · ronda lista`, next: `${ssLetter(blk.indexOf(again))} · ${again.name}` }); } else setRest(null);
         if (again) setOpen(again.id);
       }
-    } else if (i.rest && i.rest > 0 && mine.size < i.sets) { primeSound(); setRest({ end: Date.now() + i.rest * 1000, total: i.rest, label: i.name, itemId: i.id }); }
+    } else if (i.rest && i.rest > 0 && mine.size < i.sets) { primeSound(); setRest({ end: Date.now() + i.rest * 1000, total: i.rest, label: i.name, itemId: i.id, next: `Serie ${mine.size + 1} de ${i.sets}` }); }
     else setRest(null);
     void secs;
     const prev = bestBefore(recs.data, i.name, today);
@@ -226,7 +224,9 @@ function Routine({ cid, day, title, items: planned, log, logs, today, guide, pro
       {teaser === "yt" && day.videoRef && <VideoModal ytId={day.videoRef} title={day.name} sub="Vídeo de la rutina" onClose={() => setTeaser(null)} />}
       {guide && !closed && <TrainingGuide />}
       <div className="routine-progress-bar"><div className="routine-progress-fill" style={{ width: `${items.length ? (doneCount / items.length) * 100 : 0}%` }} /></div>
-      <div className="routine-progress-count">{doneCount} / {items.length} completados</div>
+      <div className="routine-progress-row"><div className="routine-progress-count">{doneCount} / {items.length} completados</div>
+        {/* 23-dic: temporizador a mano (sin salir de la app); usa el mismo panel del descanso. */}
+        {!rest && <button type="button" className="rp-timer" onClick={() => { primeSound(); setRest({ end: Date.now() + 60_000, total: 60, label: "Temporizador" }); }}><Icon name="clock" size={14} />Temporizador</button>}</div>
       <div className="exercise-list">{ssBlocks(items).map((b) => {
         const row = (i: (typeof items)[number], letter?: number) => (
         <div key={i.id}>

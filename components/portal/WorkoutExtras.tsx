@@ -1,6 +1,7 @@
 "use client";
 // Pedido de Cristian (30-oct, noche): temporizador de descanso, celebración de récords, aviso de "sin señal" y hábitos del día.
-import { RestFocus } from "./FocusTimer";
+import { useRestView } from "@/lib/prefs";
+import { useWakeLock } from "@/lib/wakelock";
 import { useFocusAnchor } from "@/lib/focus";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -37,13 +38,22 @@ export function tick(long = false) {
     g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.28, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len); o.start(t0); o.stop(t0 + len + 0.02);
   } catch { /* sin sonido */ }
 }
-export type Rest = { end: number; total: number; label: string; itemId?: string };
+// next (23-dic): qué sigue después del descanso ("Serie 2 de 4"), para el panel grande.
+export type Rest = { end: number; total: number; label: string; itemId?: string; next?: string };
+// 23-dic (pedido de Cristian): el descanso entre series se ve en grande por defecto, para verlo desde lejos y usarlo como
+// temporizador sin salir de la app. Es un panel abajo (la rutina sigue visible arriba), con barra que se vacía: a propósito
+// distinto del cronómetro de los ejercicios por tiempo (pantalla completa negra con anillo). En Ajustes del perfil se puede elegir
+// la barra pequeña de antes; desde la barra se abre el panel y desde el panel se minimiza a la barra.
+const PRESETS = [30, 60, 90, 120];
 export function RestTimer({ rest, onChange }: { rest: Rest | null; onChange: (r: Rest | null) => void }) {
-  const [now, setNow] = useState(() => Date.now()), [done, setDone] = useState(false), fired = useRef<number | null>(null), [big, setBig] = useState(false);
-  useEffect(() => { if (!rest) setBig(false); }, [rest]);
-  useEffect(() => { if (!rest) return; setDone(false); const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, [rest]);
-  // Mientras se ve la barra, la página gana espacio abajo para que la barra no tape lo último (p. ej. "Terminar entrenamiento").
-  useEffect(() => { if (!rest) return; document.body.classList.add("has-rest"); return () => document.body.classList.remove("has-rest"); }, [rest]);
+  const [view] = useRestView();
+  const [now, setNow] = useState(() => Date.now()), [done, setDone] = useState(false), fired = useRef<number | null>(null), [dock, setDock] = useState(view === "big");
+  const active = !!rest;
+  useEffect(() => { if (active) setDock(view === "big"); }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!rest) return; setDone(false); setNow(Date.now()); const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, [rest]);
+  // Mientras se ve, la página gana espacio abajo para que no tape lo último (p. ej. "Terminar entrenamiento").
+  useEffect(() => { if (!rest) return; const c = dock ? "has-rest-dock" : "has-rest"; document.body.classList.add(c); return () => document.body.classList.remove(c); }, [rest, dock]);
+  useWakeLock(active && dock);
   const left = rest ? Math.ceil((rest.end - now) / 1000) : 0;
   useEffect(() => {
     if (!rest || left > 0 || fired.current === rest.end) return;
@@ -53,19 +63,41 @@ export function RestTimer({ rest, onChange }: { rest: Rest | null; onChange: (r:
   }, [left, rest, onChange]);
   if (!rest) return null;
   const pct = Math.min(100, Math.max(0, ((rest.total - Math.max(0, left)) / rest.total) * 100));
-  // 22-dic (pedido de Cristian): el descanso más grande y para tocar. Tocar el reloj lo abre en pantalla completa (se ve desde lejos).
-  return toBody(<>
+  const add = (sec: number) => onChange({ ...rest, end: Math.max(Date.now() + 1000, rest.end + sec * 1000), total: Math.max(1, rest.total + sec) });
+  if (dock) return toBody(
+    <section className={`rdock${done ? " done" : ""}`} role="timer" aria-live="polite" aria-label={done ? "Descanso terminado" : `Descanso: quedan ${mmss(left)}`}>
+      <div className="rdock-head">
+        <span className="rdock-tag"><i />{rest.label === "Temporizador" ? "Temporizador" : "Descanso"}</span>
+        <span className="rdock-of">{rest.label === "Temporizador" ? "" : rest.label}</span>
+        <button type="button" className="rdock-min" onClick={() => setDock(false)} aria-label="Hacer pequeño el descanso"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 8l5 5 5-5" /></svg></button>
+      </div>
+      <div className="rdock-num">{done ? "¡Listo!" : mmss(left)}</div>
+      <div className="rdock-track" aria-hidden="true"><i style={{ width: `${100 - pct}%` }} /></div>
+      <p className="rdock-next">{done ? "A la siguiente serie" : rest.next ? <>Sigue: <b>{rest.next}</b></> : "Respira, ya casi"}</p>
+      {done ? <div className="rdock-acts one"><button type="button" className="rdock-btn primary" onClick={() => onChange(null)}>Cerrar</button></div> : <>
+        <div className="rdock-acts">
+          <button type="button" className="rdock-btn" onClick={() => add(-15)}>−15 s</button>
+          <button type="button" className="rdock-btn" onClick={() => add(15)}>+15 s</button>
+          <button type="button" className="rdock-btn primary" onClick={() => onChange(null)}>Saltar</button>
+        </div>
+        <div className="rdock-presets" role="group" aria-label="Empezar de nuevo con otro tiempo">
+          <span>Volver a contar</span>
+          {PRESETS.map((p) => <button key={p} type="button" onClick={() => onChange({ ...rest, end: Date.now() + p * 1000, total: p })}>{p < 60 ? `${p} s` : p % 60 ? `${Math.floor(p / 60)}:${String(p % 60).padStart(2, "0")}` : `${p / 60} min`}</button>)}
+        </div>
+      </>}
+    </section>
+  );
+  return toBody(
     <div className={`rest-bar${done ? " done" : ""}`} role="timer" aria-live="polite" aria-label={done ? "Descanso terminado" : `Descanso: quedan ${mmss(left)}`}>
       <i className="rest-fill" style={{ width: `${pct}%` }} />
-      <button type="button" className="rest-main" onClick={() => !done && setBig(true)} aria-label={done ? "Descanso terminado" : `Descanso: quedan ${mmss(left)}. Ver en grande`}>
+      <button type="button" className="rest-main" onClick={() => !done && setDock(true)} aria-label={done ? "Descanso terminado" : `Descanso: quedan ${mmss(left)}. Ver en grande`}>
         <span className="rest-txt"><b>{done ? "¡A la siguiente serie!" : mmss(left)}</b><small>{done ? rest.label : `Descanso · ${rest.label}`}</small></span>
         {!done && <span className="rest-big" aria-hidden="true"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 3h5v5M8 17H3v-5M17 3l-6 6M3 17l6-6" /></svg></span>}
       </button>
-      {!done && <button type="button" onClick={() => onChange({ ...rest, end: rest.end + 15_000, total: rest.total + 15 })}>+15 s</button>}
+      {!done && <button type="button" onClick={() => add(15)}>+15 s</button>}
       <button type="button" onClick={() => onChange(null)}>{done ? "Cerrar" : "Saltar"}</button>
     </div>
-    {big && !done && <RestFocus rest={rest} onChange={onChange} onClose={() => setBig(false)} />}
-  </>);
+  );
 }
 
 // ---------- Récord ----------

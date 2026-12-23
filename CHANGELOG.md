@@ -1,4 +1,14 @@
 # CHANGELOG
+## 2026-12-23 - Descanso entre series en grande (distinto del cronómetro por tiempo), temporizador a mano, Ajustes del cliente y sin "Día completado"
+Pedido de Cristian: el descanso entre series normales también grande, para verlo desde lejos y usarlo de temporizador sin salir de la app, pero que no sea igual al cronómetro de los ejercicios por tiempo; un ajuste en el perfil para elegir grande o pequeño (grande por defecto); y quitar la tarjeta "Día completado", que se veía pegada al reporte.
+- **Descanso grande** (`RestTimer` en `WorkoutExtras.tsx`): por defecto, al guardar una serie sale un panel abajo (encima del menú) con el tiempo enorme, una barra que se vacía, "Sigue: Serie 2 de 4" (en biserie, la letra y el ejercicio), −15 s, +15 s, Saltar y "Volver a contar" con 30 s, 1 min, 1:30 y 2 min. La rutina sigue visible arriba y la página gana espacio abajo. Mantiene la pantalla encendida si el teléfono lo permite. La flecha lo hace pequeño (la barra de antes) y tocar la barra lo vuelve a abrir. Es a propósito distinto del cronómetro por tiempo (ese es pantalla completa negra con anillo); se quitó el descanso en pantalla completa del 22-dic para no confundirlos.
+- **Temporizador a mano:** junto a "0 / 6 completados" hay un botón "Temporizador" que abre el mismo panel con 1 minuto.
+- **Ajustes del cliente** (`components/portal/ClientSettings.tsx`, `lib/prefs.ts`): en el menú del perfil (celular) y junto a "Salir" (computador). "Descanso entre series: Grande (predeterminado) | Pequeño", con una vista previa. Se guarda en el celular.
+- **Sin "Día completado"**: se quitó la tarjeta (`DayDone.tsx`) de Hoy; el día completo ya se ve arriba (Tu día y las pestañas del plan).
+- `useWakeLock` pasó a `lib/wakelock.ts` (lo usan el cronómetro y el panel del descanso).
+- Pruebas: `tests/e2e/tiempo.js` (panel, −15/+15, volver a contar, pequeño/grande, temporizador a mano, Ajustes guardado, sin "Día completado"). `extras.js`, `rest_end.js`, `biseries.js` y `swaps.js` aceptan la barra o el panel; `rest_end.js` hace pequeño el panel para tocar las series de abajo.
+Revertir: `git revert` de este commit (no hay migración).
+
 ## 2026-12-22 - Programa y días diseñados en el cliente; ejercicios por tiempo con cronómetro en pantalla completa; descanso en grande
 Pedido de Cristian: en el cliente el nombre del programa y de los días "se pierden" (algunos ni se ven completos), y los ejercicios de tiempo (plancha, saltar cuerda, escaleras) necesitan tiempo y no repeticiones ni peso, con un cronómetro que se vea desde lejos.
 - **Programa y días (cliente):**
