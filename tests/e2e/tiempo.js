@@ -1,0 +1,118 @@
+// 22-dic (0068): ejercicios por tiempo y cronómetro en pantalla completa; descanso en grande; programa y días diseñados en el cliente.
+// Base recién creada (run.sh setup); necesita la 0068.
+const { execSync } = require("child_process");
+const { chromium, ctxFor, watch } = require("./lib.js");
+const S = __dirname + "/shots", U = "http://localhost:3000"; let fails = 0;
+const sql = (q) => execSync(`runuser -u postgres -- psql -d e2e -At -c "${q.replace(/"/g, '\\"')}"`).toString().trim();
+const step = async (n, fn) => { try { console.log("OK  ", n, (await fn()) ?? ""); } catch (e) { fails++; console.log("FAIL", n, "→", e.message.split("\n")[0].slice(0, 260)); } };
+const over = (p) => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+(async () => { const b = await chromium.launch(), errs = [];
+  const CA = sql(`select id from clients where profile_id='00000000-0000-0000-0000-00000000000a'`);
+  const day = sql(`select d.id from plan_days d join training_plans t on t.id=d.plan_id where t.client_id='${CA}' and t.status='active' and d.weekday=extract(isodow from (now() at time zone 'America/Bogota'))::int and (select count(*) from plan_items i where i.plan_day_id=d.id)>=2 order by d.week limit 1`);
+  const plan = sql(`select name from training_plans where client_id='${CA}' and status='active' limit 1`);
+  sql(`delete from routine_templates where name='Core por tiempo'`); sql(`delete from workout_logs where client_id='${CA}' and log_date=(now() at time zone 'America/Bogota')::date`);
+  const ex = sql(`select name from exercises where active order by name limit 1`);
+  const j = await (await ctxFor(b, "jeff", true)).newPage(); watch(j, "jeff", errs);
+
+  await step("Rutina: 'Se cuenta por Tiempo' cambia repeticiones por segundos y se guarda", async () => {
+    await j.goto(`${U}/coach/catalogo/rutinas`, { waitUntil: "networkidle" }); await j.waitForTimeout(800);
+    await j.getByRole("button", { name: "Nueva rutina" }).first().click(); await j.locator(".modal-box").waitFor();
+    await j.getByLabel("Nombre", { exact: true }).fill("Core por tiempo");
+    await j.getByLabel("Ejercicio 1", { exact: true }).selectOption({ label: ex });
+    await j.getByRole("radio", { name: /Tiempo/ }).first().click();
+    const t = j.getByLabel("Segundos por serie del ejercicio 1"); await t.fill("40");
+    if (await j.getByLabel("Repeticiones del ejercicio 1").count()) throw new Error("sigue el campo de repeticiones");
+    await j.locator(".modal-box").screenshot({ path: `${S}/tiempo_editor.png` });
+    await j.getByRole("button", { name: "Guardar", exact: true }).click(); await j.locator(".modal-box").waitFor({ state: "detached", timeout: 6000 });
+    const v = sql(`select ti.work_seconds||'|'||ti.reps from template_items ti join routine_templates r on r.id=ti.template_id where r.name='Core por tiempo'`);
+    if (v !== "40|40 s") throw new Error(`guardó ${v}`); return v;
+  });
+
+  await step("Ficha: el coach pasa un ejercicio del día de hoy a tiempo solo para la clienta", async () => {
+    await j.goto(`${U}/coach/clientes/${CA}?tab=Entrenamiento`, { waitUntil: "networkidle" }); await j.waitForTimeout(1200);
+    await j.locator(".tp-dayc .tp-item").first().getByRole("radio", { name: /Tiempo/ }).click(); await j.waitForTimeout(1200);
+    const v = sql(`select work_seconds||'|'||reps from plan_items where plan_day_id='${day}' order by position limit 1`);
+    if (v !== "30|30 s") throw new Error(`quedó ${v}`);
+    await j.locator(".tp-dayc .tp-item").first().screenshot({ path: `${S}/tiempo_ficha.png` }); return v;
+  });
+  // Para que la prueba sea corta: 2 series de 6 s con 3 s de descanso.
+  sql(`update plan_items set work_seconds=6, reps='6 s', sets=2, rest_seconds=3 where id=(select id from plan_items where plan_day_id='${day}' order by position limit 1)`);
+  const first = sql(`select e.name from plan_items i join exercises e on e.id=i.exercise_id where i.plan_day_id='${day}' order by i.position limit 1`);
+
+  const c = await (await ctxFor(b, "camila", true)).newPage(); watch(c, "camila", errs);
+  await step("Hoy: el día lleva su cabecera diseñada (programa, día N de N, nombre completo)", async () => {
+    await c.goto(`${U}/inicio`, { waitUntil: "networkidle" }); await c.waitForTimeout(900);
+    const g = c.getByRole("button", { name: "Entendido" }); if (await g.count()) await g.first().click();
+    const h = c.locator("#rutina .dtl"); await h.waitFor();
+    const t = (await h.innerText()).replace(/\n/g, " ");
+    if (!t.toUpperCase().includes(plan.toUpperCase()) || !/D[ÍI]A 1 DE/i.test(t)) throw new Error(t);
+    const fs = await h.locator(".dtl-name").evaluate((e) => parseFloat(getComputedStyle(e).fontSize)); if (fs < 22) throw new Error(`nombre pequeño: ${fs}px`);
+    await h.screenshot({ path: `${S}/tiempo_hoy_titulo.png` }); return t.slice(0, 90);
+  });
+
+  await step("Hoy: 'Iniciar cronómetro' abre la pantalla completa, 5 s para prepararse y cuenta el tiempo del coach", async () => {
+    const row = c.locator("#rutina .ex-row", { hasText: first }).first(); await row.click();
+    const go = c.getByRole("button", { name: /Iniciar cronómetro/ }); await go.waitFor(); await go.click();
+    const fx = c.locator(".fx"); await fx.waitFor();
+    const lab = await fx.locator(".fx-label").innerText(); if (!/prep/i.test(lab)) throw new Error(`no empezó preparando: ${lab}`);
+    const n0 = Number(await fx.locator(".fx-num").innerText()); if (n0 < 4 || n0 > 5) throw new Error(`cuenta de preparación: ${n0}`);
+    const big = await fx.locator(".fx-num").evaluate((e) => parseFloat(getComputedStyle(e).fontSize)); if (big < 120) throw new Error(`números pequeños: ${big}px`);
+    await c.waitForTimeout(450); await c.screenshot({ path: `${S}/tiempo_prep.png` });
+    await c.waitForFunction(() => document.querySelector(".fx")?.classList.contains("fx-work"), null, { timeout: 8000 });
+    await c.waitForTimeout(1500); await c.screenshot({ path: `${S}/tiempo_work.png` });
+    await c.waitForFunction(() => document.querySelector(".fx")?.classList.contains("fx-rest"), null, { timeout: 9000 });
+    await c.screenshot({ path: `${S}/tiempo_rest.png` });
+    const s1 = sql(`select coalesce(seconds::text,'-')||'/'||coalesce(reps::text,'-') from set_logs sl join workout_logs w on w.id=sl.workout_log_id where w.client_id='${CA}' and w.log_date=(now() at time zone 'America/Bogota')::date and sl.set_number=1 and sl.exercise_name='${first}'`);
+    if (s1 !== "6/-") throw new Error(`serie 1 guardada: ${s1}`);
+    // Sigue solo: descanso → prepárate → serie 2 (se salta la preparación para ir rápido) → listo y se cierra
+    await c.waitForFunction(() => document.querySelector(".fx")?.classList.contains("fx-prep"), null, { timeout: 6000 });
+    if (!/Serie 2 de 2/i.test(await fx.locator(".fx-title").innerText())) throw new Error("no pasó a la serie 2");
+    await fx.getByRole("button", { name: "Empezar ya" }).click();
+    await c.waitForFunction(() => document.querySelector(".fx")?.classList.contains("fx-end"), null, { timeout: 10000 });
+    await fx.waitFor({ state: "detached", timeout: 5000 });
+    const n = sql(`select count(*) from set_logs sl join workout_logs w on w.id=sl.workout_log_id where w.client_id='${CA}' and w.log_date=(now() at time zone 'America/Bogota')::date and sl.exercise_name='${first}' and sl.seconds=6`);
+    if (n !== "2") throw new Error(`series por tiempo guardadas: ${n}`); return "2 series de 6 s";
+  });
+
+  await step("Descanso de un ejercicio normal: barra grande y, al tocarla, en pantalla completa con −15/+15/Saltar", async () => {
+    const row = c.locator("#rutina .ex-row").nth(1); if ((await row.getAttribute("aria-expanded")) !== "true") await row.click();
+    await c.getByRole("spinbutton", { name: "Repeticiones serie 1" }).first().fill("12");
+    await c.getByRole("button", { name: "Guardar serie 1" }).first().click();
+    await c.locator(".rest-bar").waitFor({ timeout: 3000 });
+    const fs = await c.locator(".rest-bar .rest-txt b").evaluate((e) => parseFloat(getComputedStyle(e).fontSize)); if (fs < 26) throw new Error(`descanso pequeño: ${fs}px`);
+    await c.locator(".rest-main").click(); const fx = c.locator(".fx-rest"); await fx.waitFor();
+    const a = await fx.locator(".fx-num").innerText(); await fx.getByRole("button", { name: "15 segundos más" }).click(); await c.waitForTimeout(300);
+    const b2 = await fx.locator(".fx-num").innerText();
+    const sec = (t) => t.includes(":") ? Number(t.split(":")[0]) * 60 + Number(t.split(":")[1]) : Number(t);
+    if (sec(b2) - sec(a) < 13) throw new Error(`+15 no sumó: ${a} → ${b2}`);
+    await c.screenshot({ path: `${S}/tiempo_descanso_grande.png` });
+    await fx.getByRole("button", { name: "Saltar" }).click(); await fx.waitFor({ state: "detached" });
+    if (await c.locator(".rest-bar").count()) throw new Error("la barra siguió después de saltar"); return `${a} → ${b2}`;
+  });
+
+  await step("Mi plan: cabecera del programa, semana con número de día y el día con su título completo", async () => {
+    await c.goto(`${U}/inicio/plan`, { waitUntil: "networkidle" }); await c.waitForTimeout(900);
+    const h = c.locator(".pgh"); await h.waitFor();
+    if ((await h.locator(".pgh-name").innerText()).trim() !== plan) throw new Error("sin el nombre del programa");
+    const fs = await h.locator(".pgh-name").evaluate((e) => parseFloat(getComputedStyle(e).fontSize)); if (fs < 28) throw new Error(`nombre del programa pequeño: ${fs}px`);
+    const tiles = await h.locator(".pgh-day.train").count(); if (tiles < 1) throw new Error("la semana no marca días de entreno");
+    const cut = await c.evaluate(() => [...document.querySelectorAll(".dtl-name,.wk-name,.pgh-name")].filter((e) => e.scrollWidth > e.clientWidth + 1).length);
+    if (cut) throw new Error(`${cut} nombres cortados`);
+    const chip = await c.locator(".card-day .ex-chips", { hasText: "6 s" }).count(); if (!chip) throw new Error("el ejercicio por tiempo no muestra los segundos");
+    const o = await over(c); if (o > 1) throw new Error(`desborda ${o}px`);
+    await c.screenshot({ path: `${S}/tiempo_miplan.png`, fullPage: true }); return `${tiles} días`;
+  });
+
+  await step("Cronómetro acostado (horizontal): reloj y botones caben sin desplazarse", async () => {
+    await c.setViewportSize({ width: 844, height: 390 });
+    await c.goto(`${U}/inicio`, { waitUntil: "networkidle" }); await c.waitForTimeout(700);
+    sql(`delete from set_logs where exercise_name='${first}' and workout_log_id in (select id from workout_logs where client_id='${CA}' and log_date=(now() at time zone 'America/Bogota')::date) and set_number=2`);
+    await c.reload({ waitUntil: "networkidle" }); await c.waitForTimeout(700);
+    await c.locator("#rutina .ex-row", { hasText: first }).first().click();
+    await c.getByRole("button", { name: /Seguir con la serie 2/ }).click(); const fx = c.locator(".fx"); await fx.waitFor(); await c.waitForTimeout(300);
+    const fit = await c.evaluate(() => { const r = [".fx-clock", ".fx-acts"].map((s) => document.querySelector(s).getBoundingClientRect()); return r.every((x) => x.top >= 0 && x.bottom <= innerHeight + 1 && x.right <= innerWidth + 1); });
+    await c.screenshot({ path: `${S}/tiempo_horizontal.png` });
+    await fx.getByRole("button", { name: "Salir del cronómetro" }).click();
+    if (!fit) throw new Error("algo queda fuera de la pantalla");
+  });
+  console.log(errs.length ? errs.join("\n") : "Sin errores de consola ni de red"); await b.close(); process.exit(fails || errs.length ? 1 : 0); })();

@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
 import { PlanWait } from "./LockedPanel";
-import { useClientNutrition, useLogs, useMe, useTrainingPlans, type PlanDay, type PlanItem } from "@/lib/queries";
+import { useClientNutrition, useLogs, useMe, useTrainingPlans, type PlanDay, type PlanItem, type TrainingPlan } from "@/lib/queries";
 import { useProfile } from "@/components/Providers";
 import { FeatureGate } from "@/components/FeatureGate";
 import {} from "@/lib/features";
-import { DAY_LONG, DAY_SHORT, categoryLabel, todayWeekday, weekDates } from "@/lib/week";
+import { DAY_LONG, DAY_SHORT, todayWeekday, weekDates } from "@/lib/week";
 import { gradient, initials } from "@/lib/format";
 import { ExPic, ExPicViewer } from "@/components/ExPic";
 import { VideoModal, PLAY_PATH, warmYoutube } from "./VideoModal";
@@ -14,6 +14,7 @@ import { MealChecklist } from "./MealChecklist";
 import { RoutineVideo } from "./RoutineVideo";
 import { isBunnyRef, ytThumb } from "@/lib/video-poster";
 import { SsGroup, SsLetter, ssBlocks } from "@/components/Superset";
+import { DayTitle, dayIndex } from "./DayTitle";
 
 const LEVELS = [["beginner", "Principiante"], ["intermediate", "Intermedio"], ["advanced", "Avanzado"]] as const;
 function relReview(d: string) {
@@ -49,12 +50,13 @@ export function MiPlanView() {
   const byDay = new Map<number, PlanDay>((plan?.days ?? []).map((d) => [d.weekday, d]));
   const trainDays = plan?.days.length ?? 0;
   const todayDay = byDay.get(wd);
+  const done = new Set((logs.data ?? []).filter((l) => l.completed).map((l) => l.date));
   const sub = !plan ? "Después de tu primera llamada, Yeff arma tu plan para ti." : `${trainDays} ${trainDays === 1 ? "día" : "días"} de entrenamiento por semana. ${todayDay ? `Hoy toca ${todayDay.name.toLowerCase()}.` : "Hoy es día de descanso."}`;
   return (
     <>
       <div className="topbar">
-        <div className="greeting"><div className="greeting-eyebrow">{plan?.name ?? "Tu coach"}</div><h1>Tu plan</h1><p className="greeting-sub">{sub}</p></div>
-              </div>
+        <div className="greeting"><h1>Tu plan</h1>{!plan && <p className="greeting-sub">{sub}</p>}</div>
+      </div>
       <div className="mode-toggle" role="tablist" aria-label="Tipo de plan">
         <button role="tab" aria-selected={mode === "training"} className={`mode-btn${mode === "training" ? " active" : ""}`} onClick={() => setMode("training")}>Entrenamiento</button>
         <button role="tab" aria-selected={mode === "nutrition"} className={`mode-btn${mode === "nutrition" ? " active" : ""}`} onClick={() => setMode("nutrition")}>Nutrición</button>
@@ -65,28 +67,17 @@ export function MiPlanView() {
       : !plan ? <PlanWait kind="training" />
       : (
         <>
-          <div className="day-selector" role="tablist" aria-label="Días de la semana">
-            {DAY_SHORT.map((l, i) => { const d = byDay.get(i + 1);
-              return <button key={l} role="tab" aria-selected={sel === i + 1} className={`day-pill${sel === i + 1 ? " active" : ""}`} data-rest={d ? "0" : "1"} onClick={() => setSel(i + 1)} style={{ font: "inherit" }}>
-                <div className="day-label">{l}</div><div className="day-tag">{d ? d.name : "Descanso"}</div><div className="day-dot" /></button>; })}
-          </div>
+          <ProgramHero plan={plan} byDay={byDay} sel={sel} wd={wd} onSel={setSel} done={done} />
           <div className="plan-grid">
-            <DayCard day={byDay.get(sel)} weekday={sel} isToday={sel === wd} onVideo={setVideo} />
+            <DayCard day={byDay.get(sel)} weekday={sel} isToday={sel === wd} onVideo={setVideo} program={plan.name} days={plan.days} doneToday={sel === wd && done.has(weekDates()[wd - 1])} />
             <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-              <div className="card">
-                <div className="card-tag">Sobre este plan</div>
-                <div className="card-title" style={{ fontSize: 16 }}>{plan.name}</div>
-                <div className="plan-status"><span className="pulse" />Activo</div>
-                <div style={{ marginTop: 14 }}>
-                  <div className="plan-meta-row"><span>Inicio</span><span>{new Date(`${plan.startsOn}T12:00:00`).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" })}</span></div>
-                  <div className="plan-meta-row"><span>Entrenamientos por semana</span><span>{trainDays}</span></div>
-                  {(plan.cycleWeeks ?? 1) > 1 && <div className="plan-meta-row"><span>Semana del plan</span><span>{plan.week} de {plan.cycleWeeks}</span></div>}
-                  {plan.reviewOn && <div className="plan-meta-row"><span>Próxima revisión</span><span>{relReview(plan.reviewOn)}</span></div>}
-                </div>
-                {plan.level && <LevelBlock level={plan.level} reason={plan.levelReason} />}
+              {(plan.level || plan.coachNote || plan.reviewOn) && <div className="card">
+                <div className="card-tag">De tu coach</div>
                 {plan.coachNote && <div className="plan-note">“{plan.coachNote}”</div>}
-              </div>
-              <WeekCard byDay={byDay} done={new Set((logs.data ?? []).filter((l) => l.completed).map((l) => l.date))} wd={wd} />
+                {plan.reviewOn && <div className="plan-meta-row" style={{ marginTop: 10 }}><span>Próxima revisión</span><span>{relReview(plan.reviewOn)}</span></div>}
+                {plan.level && <LevelBlock level={plan.level} reason={plan.levelReason} />}
+              </div>}
+              <WeekCard byDay={byDay} done={done} wd={wd} sel={sel} onSel={setSel} days={plan.days} />
             </div>
           </div>
         </>
@@ -97,21 +88,19 @@ export function MiPlanView() {
     </>
   );
 }
-function DayCard({ day, weekday, isToday, onVideo }: { day?: PlanDay; weekday: number; isToday: boolean; onVideo: (i: PlanItem) => void }) {
+function DayCard({ day, weekday, isToday, onVideo, program, days, doneToday }: { day?: PlanDay; weekday: number; isToday: boolean; onVideo: (i: PlanItem) => void; program: string; days: PlanDay[]; doneToday: boolean }) {
   const [dv, setDv] = useState<"personal" | "yt" | null>(null), [pic, setPic] = useState<PlanItem | null>(null);
   if (!day) return (
     <div className="card card-day rest-card">
       <div className="rest-icon"><svg viewBox="0 0 20 20"><path d={REST_ICON} /></svg></div>
-      <div className="rest-title">Día de descanso</div>
+      <div className="rest-title">{DAY_LONG[weekday - 1]}{isToday ? " · hoy" : ""}: descanso</div>
       <div className="rest-desc">{isToday ? "No tienes rutina hoy." : `No hay rutina asignada el ${DAY_LONG[weekday - 1].toLowerCase()}.`} Aprovecha para estirar, dormir bien y llegar fresco a tu próximo entrenamiento.</div>
     </div>
   );
-  const meta = [`${day.items.length} ejercicio${day.items.length === 1 ? "" : "s"}`, day.minutes ? `${day.minutes} min aprox.` : null, categoryLabel(day.category)].filter(Boolean).join(" · ");
+  const { index, total } = dayIndex(days, weekday);
   return (
     <div className="card card-day">
-      <div className="card-tag"><span style={{ width: 7, height: 7, borderRadius: "50%", background: isToday ? "var(--accent)" : "#D7DAE3" }} />{DAY_LONG[weekday - 1]}{isToday ? " · Hoy" : ""}</div>
-      <div className="card-title">{day.name}</div>
-      <div className="card-meta">{meta}</div>
+      <DayTitle program={program} day={day} index={index} total={total} isToday={isToday} done={doneToday} />
       {day.hasPersonalVideo || day.videoRef ? <RoutineVideo personal={day.hasPersonalVideo} label={day.name} poster={day.hasPersonalVideo ? day.poster : ytThumb(day.videoRef)} onWarm={() => (day.hasPersonalVideo ? prefetchPlay(`day=${day.id}`) : warmYoutube())} onOpen={() => setDv(day.hasPersonalVideo ? "personal" : "yt")} /> : <RoutineVideo locked label={day.name} />}
       {dv === "personal" && <BunnyModal param={`day=${day.id}&v=${day.videoId ?? ""}`} title={day.name} sub="Vídeo de Yeff" onClose={() => setDv(null)} />}
       {pic && <ExPicViewer image={pic.image} name={pic.name} note={pic.instructions} onClose={() => setPic(null)} />}
@@ -136,15 +125,51 @@ function DayCard({ day, weekday, isToday, onVideo }: { day?: PlanDay; weekday: n
     </div>
   );
 }
-function WeekCard({ byDay, done, wd }: { byDay: Map<number, PlanDay>; done: Set<string>; wd: number }) {
+// "Tu semana": cada día con su número y su nombre completo; tocar uno lo abre arriba.
+function WeekCard({ byDay, done, wd, sel, onSel, days }: { byDay: Map<number, PlanDay>; done: Set<string>; wd: number; sel: number; onSel: (d: number) => void; days: PlanDay[] }) {
   const dates = weekDates();
   return (
     <div className="card">
       <div className="card-tag">Tu semana</div>
-      <div style={{ marginTop: 6 }}>{DAY_SHORT.map((l, i) => { const d = byDay.get(i + 1), trained = done.has(dates[i]);
-        return <div key={l} className="week-ov-row"><span className={`week-ov-dot${trained ? " trained" : ""}${i + 1 === wd && !trained ? " today" : ""}`} /><span className="week-ov-day">{l}</span>
-          <span className={`week-ov-name${d ? "" : " rest"}`}>{d ? `${d.name}${i + 1 === wd ? " · hoy" : ""}` : "Descanso"}</span></div>; })}</div>
+      <div className="wk-list">{DAY_SHORT.map((l, i) => { const d = byDay.get(i + 1), trained = done.has(dates[i]), n = d ? dayIndex(days, i + 1).index : 0;
+        return (
+          <button key={l} type="button" className={`wk-row${d ? "" : " rest"}${sel === i + 1 ? " on" : ""}`} onClick={() => { onSel(i + 1); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-label={`${DAY_LONG[i]}: ${d ? d.name : "descanso"}${trained ? ", hecho" : ""}`}>
+            <span className="wk-day">{l}{i + 1 === wd && <i>hoy</i>}</span>
+            {d ? <span className="wk-n">{String(n).padStart(2, "0")}</span> : <span className="wk-n rest" aria-hidden="true">·</span>}
+            <span className="wk-name">{d ? d.name : "Descanso"}</span>
+            {trained && <span className="wk-ok" aria-hidden="true"><svg viewBox="0 0 20 20" width="12" height="12"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg></span>}
+          </button>); })}</div>
     </div>
+  );
+}
+
+// Cabecera del programa (22-dic): el nombre del programa grande, sus datos y la semana para elegir el día. En la semana solo va el
+// número de cada día (el nombre completo sale abajo, en el día elegido), así nunca queda cortado.
+function ProgramHero({ plan, byDay, sel, wd, onSel, done }: { plan: TrainingPlan; byDay: Map<number, PlanDay>; sel: number; wd: number; onSel: (d: number) => void; done: Set<string> }) {
+  const dates = weekDates(), exercises = plan.days.reduce((a, d) => a + d.items.length, 0), minutes = plan.days.reduce((a, d) => a + (d.minutes ?? 0), 0);
+  const since = new Date(`${plan.startsOn}T12:00:00`).toLocaleDateString("es", { day: "numeric", month: "short" });
+  const sub = [`Desde el ${since}`, (plan.cycleWeeks ?? 1) > 1 ? `Semana ${plan.week} de ${plan.cycleWeeks}` : null].filter(Boolean).join(" · ");
+  return (
+    <section className="pgh" aria-label={`Tu programa: ${plan.name}`}>
+      <div className="pgh-eyebrow"><span className="pgh-pulse" />Tu programa</div>
+      <h2 className="pgh-name">{plan.name}</h2>
+      <p className="pgh-sub">{sub}</p>
+      <div className="pgh-stats">
+        <div><b>{plan.days.length}</b><span>{plan.days.length === 1 ? "día" : "días"} por semana</span></div>
+        <div><b>{exercises}</b><span>ejercicios por semana</span></div>
+        {minutes > 0 && <div><b>{minutes}<small>min</small></b><span>por semana</span></div>}
+      </div>
+      <div className="pgh-week" role="tablist" aria-label="Días de la semana">
+        {DAY_SHORT.map((l, i) => { const d = byDay.get(i + 1), n = d ? dayIndex(plan.days, i + 1).index : 0, trained = done.has(dates[i]);
+          return (
+            <button key={l} type="button" role="tab" aria-selected={sel === i + 1} className={`pgh-day${d ? " train" : ""}${sel === i + 1 ? " on" : ""}${i + 1 === wd ? " today" : ""}${trained ? " done" : ""}`}
+              onClick={() => onSel(i + 1)} aria-label={`${DAY_LONG[i]}${i + 1 === wd ? ", hoy" : ""}: ${d ? `día ${n}, ${d.name}` : "descanso"}`}>
+              <span className="pgh-dl">{l}</span>
+              <span className="pgh-dn">{d ? String(n).padStart(2, "0") : <svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true"><path d={REST_ICON} fill="currentColor" /></svg>}</span>
+              <span className="pgh-dot" />
+            </button>); })}
+      </div>
+    </section>
   );
 }
 

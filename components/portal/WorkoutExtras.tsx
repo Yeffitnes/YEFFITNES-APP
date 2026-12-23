@@ -1,5 +1,6 @@
 "use client";
 // Pedido de Cristian (30-oct, noche): temporizador de descanso, celebración de récords, aviso de "sin señal" y hábitos del día.
+import { RestFocus } from "./FocusTimer";
 import { useFocusAnchor } from "@/lib/focus";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -23,15 +24,23 @@ let audio: AudioContext | null = null;
 export function primeSound() {
   try { const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext; if (!AC) return; audio = audio ?? new AC(); if (audio.state === "suspended") void audio.resume(); } catch { audio = null; }
 }
-function beep() {
+export function beep() {
   try { if (!audio) return; const t0 = audio.currentTime;
     [0, 0.22].forEach((d) => { const o = audio!.createOscillator(), g = audio!.createGain(); o.frequency.value = 880; o.connect(g); g.connect(audio!.destination);
       g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.25, t0 + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.16); o.start(t0 + d); o.stop(t0 + d + 0.18); });
   } catch { /* sin sonido */ }
 }
+/** Un toque corto (cuenta regresiva) o uno largo y más agudo ("¡ya!"), para el cronómetro de ejercicios por tiempo (0068). */
+export function tick(long = false) {
+  try { if (!audio) return; const t0 = audio.currentTime, o = audio.createOscillator(), g = audio.createGain(), len = long ? 0.5 : 0.12;
+    o.frequency.value = long ? 1175 : 660; o.connect(g); g.connect(audio.destination);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.28, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len); o.start(t0); o.stop(t0 + len + 0.02);
+  } catch { /* sin sonido */ }
+}
 export type Rest = { end: number; total: number; label: string; itemId?: string };
 export function RestTimer({ rest, onChange }: { rest: Rest | null; onChange: (r: Rest | null) => void }) {
-  const [now, setNow] = useState(() => Date.now()), [done, setDone] = useState(false), fired = useRef<number | null>(null);
+  const [now, setNow] = useState(() => Date.now()), [done, setDone] = useState(false), fired = useRef<number | null>(null), [big, setBig] = useState(false);
+  useEffect(() => { if (!rest) setBig(false); }, [rest]);
   useEffect(() => { if (!rest) return; setDone(false); const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, [rest]);
   // Mientras se ve la barra, la página gana espacio abajo para que la barra no tape lo último (p. ej. "Terminar entrenamiento").
   useEffect(() => { if (!rest) return; document.body.classList.add("has-rest"); return () => document.body.classList.remove("has-rest"); }, [rest]);
@@ -44,15 +53,19 @@ export function RestTimer({ rest, onChange }: { rest: Rest | null; onChange: (r:
   }, [left, rest, onChange]);
   if (!rest) return null;
   const pct = Math.min(100, Math.max(0, ((rest.total - Math.max(0, left)) / rest.total) * 100));
-  return toBody(
+  // 22-dic (pedido de Cristian): el descanso más grande y para tocar. Tocar el reloj lo abre en pantalla completa (se ve desde lejos).
+  return toBody(<>
     <div className={`rest-bar${done ? " done" : ""}`} role="timer" aria-live="polite" aria-label={done ? "Descanso terminado" : `Descanso: quedan ${mmss(left)}`}>
       <i className="rest-fill" style={{ width: `${pct}%` }} />
-      <span className="rest-ico"><Icon name="clock" size={16} /></span>
-      <span className="rest-txt"><b>{done ? "¡A la siguiente serie!" : mmss(left)}</b><small>{done ? rest.label : `Descanso · ${rest.label}`}</small></span>
+      <button type="button" className="rest-main" onClick={() => !done && setBig(true)} aria-label={done ? "Descanso terminado" : `Descanso: quedan ${mmss(left)}. Ver en grande`}>
+        <span className="rest-txt"><b>{done ? "¡A la siguiente serie!" : mmss(left)}</b><small>{done ? rest.label : `Descanso · ${rest.label}`}</small></span>
+        {!done && <span className="rest-big" aria-hidden="true"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 3h5v5M8 17H3v-5M17 3l-6 6M3 17l6-6" /></svg></span>}
+      </button>
       {!done && <button type="button" onClick={() => onChange({ ...rest, end: rest.end + 15_000, total: rest.total + 15 })}>+15 s</button>}
       <button type="button" onClick={() => onChange(null)}>{done ? "Cerrar" : "Saltar"}</button>
     </div>
-  );
+    {big && !done && <RestFocus rest={rest} onChange={onChange} onClose={() => setBig(false)} />}
+  </>);
 }
 
 // ---------- Récord ----------

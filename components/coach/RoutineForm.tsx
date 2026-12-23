@@ -8,7 +8,7 @@ function groups(exercises: Ex[]) {
   const order = [...MUSCLES, ...Array.from(m.keys()).filter((k) => !(MUSCLES as readonly string[]).includes(k)).sort()];
   return order.filter((k) => m.has(k)).map((k) => [k, m.get(k)!.sort((a, b) => a.name.localeCompare(b.name))] as const);
 }
-type Item = { exercise_id: string; sets: number; reps: string; rest_seconds: number | null; superset_next?: boolean };
+type Item = { exercise_id: string; sets: number; reps: string; rest_seconds: number | null; superset_next?: boolean; work_seconds?: number | null };
 // 22-nov (Yeff): el estándar es 3 series de 15 a 20 repeticiones con 2 minutos de descanso.
 const blank = (): Item => ({ exercise_id: "", sets: 3, reps: "15-20", rest_seconds: 120 });
 // 15-nov: cada ejercicio en su bloque (ejercicio arriba; series, repeticiones y descanso con su nombre debajo) y flechas para ordenar.
@@ -37,9 +37,12 @@ export function RoutineForm({ exercises, items, onChange }: { exercises: Ex[]; i
               <option value="">Elige un ejercicio…</option>{groups(exercises).map(([g, list]) => <optgroup key={g} label={g}>{list.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</optgroup>)}
             </select>
           </div>
+          <CountMode n={i + 1} timed={it.work_seconds != null} onChange={(t) => set(i, t ? { work_seconds: 30, reps: "30 s" } : { work_seconds: null, reps: "15-20" })} />
           <div className="rf-grid">
             <label>Series<input aria-label={`Series del ejercicio ${i + 1}`} type="number" inputMode="numeric" min={1} max={20} value={it.sets} onChange={(e) => set(i, { sets: Number(e.target.value) })} /></label>
-            <label>Reps<input aria-label={`Repeticiones del ejercicio ${i + 1}`} value={it.reps} maxLength={15} onChange={(e) => set(i, { reps: e.target.value })} title="Un número (10), un tiempo (30s) o un rango (8-12)." /></label>
+            {it.work_seconds != null
+              ? <label>Tiempo (s)<input aria-label={`Segundos por serie del ejercicio ${i + 1}`} type="number" inputMode="numeric" min={5} max={3600} value={it.work_seconds || ""} onChange={(e) => { const v = e.target.value === "" ? 0 : Math.min(3600, Number(e.target.value)); set(i, { work_seconds: v, reps: `${v} s` }); }} /></label>
+              : <label>Reps<input aria-label={`Repeticiones del ejercicio ${i + 1}`} value={it.reps} maxLength={15} onChange={(e) => set(i, { reps: e.target.value })} title="Un número (10) o un rango (8-12)." /></label>}
             {it.superset_next
               ? <label>Desc. (s)<input aria-label={`Descanso del ejercicio ${i + 1}: sin descanso, pasa al siguiente de la biserie`} value="0" disabled title="En la biserie se pasa directo al siguiente; el descanso es el del último." /></label>
               : <label>{inGroup(i) ? "Desc. ronda (s)" : "Desc. (s)"}<input aria-label={`Descanso del ejercicio ${i + 1} en segundos`} type="number" inputMode="numeric" min={0} value={it.rest_seconds ?? ""} onChange={(e) => set(i, { rest_seconds: e.target.value === "" ? null : Number(e.target.value) })} /></label>}
@@ -59,6 +62,18 @@ export function RoutineForm({ exercises, items, onChange }: { exercises: Ex[]; i
       <button type="button" className="ghost-btn" style={{ marginTop: 4 }} onClick={() => onChange([...rows, blank()])}>+ Agregar ejercicio</button>
       <p className="modal-cap-hint">En repeticiones puedes escribir un rango (8-12): si el cliente pasa de 12, la app le sugiere subir el peso y a ti te lo recomienda.</p>
       <p className="modal-cap-hint">Biserie: toca “Unir con el de abajo” entre dos ejercicios (por ejemplo, press plano y tríceps). El cliente hace una serie de cada uno seguidas y descansa al terminar la ronda. Puedes unir un tercero para una triserie.</p>
+    </div>
+  );
+}
+
+// 0068: cada ejercicio se cuenta por repeticiones (con peso) o por tiempo (plancha, saltar cuerda, escaleras…). Por tiempo, al
+// cliente le sale un cronómetro con cuenta regresiva para prepararse.
+export function CountMode({ n, timed, onChange }: { n: number; timed: boolean; onChange: (timed: boolean) => void }) {
+  return (
+    <div className="rf-mode" role="radiogroup" aria-label={`Cómo se cuenta el ejercicio ${n}`}>
+      <span>Se cuenta por</span>
+      <button type="button" role="radio" aria-checked={!timed} className={!timed ? "on" : ""} onClick={() => timed && onChange(false)}>Repeticiones</button>
+      <button type="button" role="radio" aria-checked={timed} className={timed ? "on" : ""} onClick={() => !timed && onChange(true)}><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9 2h6" /></svg>Tiempo</button>
     </div>
   );
 }

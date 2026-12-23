@@ -1,4 +1,5 @@
 "use client";
+import { CountMode } from "./RoutineForm";
 import { useVideoPick } from "@/components/ui/useVideoPick";
 import { Icon } from "@/components/ui/Icon";
 import { useRef, useState } from "react";
@@ -138,7 +139,7 @@ export function TrainingTab({ clientId, clientName }: { clientId: string; client
       {creating !== null && active && <RoutineModal r={null} exercises={exs.data ?? []} noExercises={!!exs.data && !exs.data.length} sub={`Queda guardada en Rutinas y se asigna al ${DAYS_LONG[creating - 1].toLowerCase()} de ${first}.`}
         onClose={() => setCreating(null)} onSaved={(id) => { const w = creating; setDay(w); assignNew.mutate({ planId: active.id, weekdays: [w], templateId: id, week }); }} />}
       {asRoutine && d && <RoutineModal r={null} exercises={exs.data ?? []} noExercises={false} sub={`Se guarda en Rutinas con las series, repeticiones y descansos del ${DAYS_LONG[day - 1].toLowerCase()} de ${first}. Podrás asignarla a otros clientes.`}
-        initial={{ name: d.name, minutes: d.minutes, items: d.items.filter((i) => i.exerciseId).map((i) => ({ exercise_id: i.exerciseId!, sets: i.sets, reps: i.reps, rest_seconds: i.rest, superset_next: !!i.superset })) }} onClose={() => setAsRoutine(false)} />}
+        initial={{ name: d.name, minutes: d.minutes, items: d.items.filter((i) => i.exerciseId).map((i) => ({ exercise_id: i.exerciseId!, sets: i.sets, reps: i.reps, rest_seconds: i.rest, superset_next: !!i.superset, work_seconds: i.seconds ?? null })) }} onClose={() => setAsRoutine(false)} />}
       {asProgram && active && <SaveWeekProgram first={first} cycle={cycle} days={active.allDays ?? active.days} onClose={() => setAsProgram(false)} />}
       {prog && <ProgramModal clientId={clientId} first={first} hasActive={!!active} onClose={() => setProg(false)} onDone={() => { setDay(today); setWeekSel(null); }} />}
       {newPlan && <NewPlan clientId={clientId} hasActive={!!active} onClose={() => setNewPlan(false)} />}
@@ -210,15 +211,19 @@ function ItemRow({ n, item, clientId, letter }: { n: number; item: PlanItem; cli
   return (
     <div className="tp-item">
       <div className="tp-item-top"><span className="rf-num">{n}</span><ExPic image={item.image} name={item.name} size={34} className="tp-pic" /><b>{letter !== undefined && <SsLetter k={letter} />}{item.name}</b></div>
+      <CountMode n={n} timed={item.seconds != null} onChange={(t) => put(t ? { seconds: 30, reps: "30 s", weight: null } : { seconds: null, reps: "15-20" })} />
       <div className="rf-grid four">
         <label>Series<input type="number" inputMode="numeric" min={1} max={20} defaultValue={item.sets} aria-label={`Series de ${item.name}`}
           onBlur={(e) => { const v = Math.round(Number(e.target.value)); if (v >= 1 && v <= 20 && v !== item.sets) put({ sets: v }); else e.target.value = String(item.sets); }} /></label>
-        <label>Reps<input defaultValue={item.reps} maxLength={15} aria-label={`Repeticiones de ${item.name}`}
-          onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== item.reps) put({ reps: v }); else e.target.value = item.reps; }} /></label>
+        {item.seconds != null
+          ? <label>Tiempo (s)<input key="t" type="number" inputMode="numeric" min={5} max={3600} defaultValue={item.seconds} aria-label={`Segundos por serie de ${item.name}`}
+              onBlur={(e) => { const v = Math.round(Number(e.target.value)); if (v >= 5 && v <= 3600 && v !== item.seconds) put({ seconds: v, reps: `${v} s` }); else e.target.value = String(item.seconds); }} /></label>
+          : <label>Reps<input key="r" defaultValue={item.reps} maxLength={15} aria-label={`Repeticiones de ${item.name}`}
+              onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== item.reps) put({ reps: v }); else e.target.value = item.reps; }} /></label>}
         <label>Desc. (s)<input type="number" inputMode="numeric" min={0} defaultValue={item.rest ?? ""} aria-label={`Descanso de ${item.name} en segundos`}
           onBlur={(e) => { const v = e.target.value === "" ? null : Math.round(Number(e.target.value)); if (v !== item.rest && (v === null || v >= 0)) put({ rest: v }); }} /></label>
-        <label>Peso kg<input type="number" inputMode="decimal" min={0} step={0.5} defaultValue={item.weight ?? ""} placeholder="—" aria-label={`Peso objetivo de ${item.name} en kilos`}
-          onBlur={(e) => { const v = e.target.value === "" ? null : Number(e.target.value); if (v !== item.weight && (v === null || v >= 0)) put({ weight: v }); }} /></label>
+        {item.seconds != null ? <label>Peso kg<input disabled value="—" aria-label={`${item.name} es por tiempo: sin peso`} /></label> : <label>Peso kg<input type="number" inputMode="decimal" min={0} step={0.5} defaultValue={item.weight ?? ""} placeholder="—" aria-label={`Peso objetivo de ${item.name} en kilos`}
+          onBlur={(e) => { const v = e.target.value === "" ? null : Number(e.target.value); if (v !== item.weight && (v === null || v >= 0)) put({ weight: v }); }} /></label>}
       </div>
     </div>
   );

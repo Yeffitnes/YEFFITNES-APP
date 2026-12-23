@@ -70,7 +70,7 @@ const step = async (n, fn) => { try { console.log("OK  ", n, (await fn()) ?? "")
   await step("cliente: Plan dice la semana del plan", async () => {
     const c = await (await ctxFor(b, "camila", true)).newPage(); watch(c, "camila", errs);
     await c.goto(`${U}/inicio/plan`, { waitUntil: "networkidle" }); await c.waitForTimeout(1200);
-    const t = await c.locator("body").innerText(); if (!/Semana del plan\s*\d de 3/.test(t)) throw new Error("no aparece la semana"); await c.close();
+    const t = await c.locator("body").innerText(); if (!/Semana (del plan\s*)?\d de 3/.test(t)) throw new Error("no aparece la semana"); await c.close();   // 22-dic: va en la cabecera del programa
   });
   await step("celular de Jeff: ficha y editor de rutina ordenados, sin desborde", async () => {
     const m = await (await ctxFor(b, "jeff", true)).newPage(); watch(m, "jeff-cel", errs);

@@ -11,7 +11,7 @@ import { db } from "@/lib/supabase/browser";
 import type { WorkoutLog } from "@/lib/queries";
 
 export type Op =
-  | { t: "set"; date: string; itemId: string; setNumber: number; reps: number; weight: number | null }
+  | { t: "set"; date: string; itemId: string; setNumber: number; reps: number | null; weight: number | null; seconds?: number | null }
   | { t: "unset"; date: string; itemId: string; setNumber: number }
   | { t: "finish"; date: string; effort: number; note: string; editing: boolean }
   | { t: "habit"; date: string; water?: number; steps?: number; sleep?: number }
@@ -55,7 +55,7 @@ export function applyQueue(cid: string, logs: WorkoutLog[]): WorkoutLog[] {
     if (!out.some((l) => l.date === o.date)) out = [{ id: "tmp", date: o.date, effort: null, note: null, completed: false, coachComment: null, coachCommentAudio: null, sets: [] }, ...out];
     out = out.map((l) => {
       if (l.date !== o.date) return l;
-      if (o.t === "set") return { ...l, sets: [...l.sets.filter((s) => !(s.itemId === o.itemId && s.setNumber === o.setNumber)), { itemId: o.itemId, setNumber: o.setNumber, reps: o.reps, weight: o.weight }] };
+      if (o.t === "set") return { ...l, sets: [...l.sets.filter((s) => !(s.itemId === o.itemId && s.setNumber === o.setNumber)), { itemId: o.itemId, setNumber: o.setNumber, reps: o.reps, weight: o.weight, seconds: o.seconds ?? null }] };
       if (o.t === "unset") return { ...l, sets: l.sets.filter((s) => !(s.itemId === o.itemId && s.setNumber === o.setNumber)) };
       return { ...l, completed: true, effort: o.effort, note: o.note, edits: (l.edits ?? 0) + (o.editing && l.completed ? 1 : 0) };
     });
@@ -63,8 +63,16 @@ export function applyQueue(cid: string, logs: WorkoutLog[]): WorkoutLog[] {
   return out;
 }
 
+// 0068: una serie por tiempo manda p_seconds. Sin la 0068 (log_set no lo conoce) se guarda igual, sin los segundos.
+export async function rpcLogSet(o: { date: string; itemId: string; setNumber: number; reps: number | null; weight: number | null; seconds?: number | null }) {
+  const base = { p_date: o.date, p_item: o.itemId, p_set: o.setNumber, p_reps: o.reps, p_weight: o.weight };
+  if (o.seconds == null) return db().rpc("log_set", base);
+  const r = await db().rpc("log_set", { ...base, p_seconds: o.seconds });
+  const code = (r.error as { code?: string } | null)?.code;
+  return code === "PGRST202" || code === "42883" ? db().rpc("log_set", base) : r;
+}
 async function send(o: Op) {
-  const r = o.t === "set" ? await db().rpc("log_set", { p_date: o.date, p_item: o.itemId, p_set: o.setNumber, p_reps: o.reps, p_weight: o.weight })
+  const r = o.t === "set" ? await rpcLogSet(o)
     : o.t === "unset" ? await db().rpc("unlog_set", { p_date: o.date, p_item: o.itemId, p_set: o.setNumber })
     : o.t === "finish" ? await db().rpc("finish_workout", { p_date: o.date, p_effort: o.effort, p_note: o.note })
     : o.t === "habit" ? await db().rpc("log_habit", { p_day: o.date, p_water: o.water ?? null, p_steps: o.steps ?? null, p_sleep: o.sleep ?? null })

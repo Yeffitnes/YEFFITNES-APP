@@ -1,6 +1,6 @@
 "use client";
 import { useCallback } from "react";
-import { applyQueue, enqueue, hasQueue, isNetErr, offlineNow, queued, useQueueVersion, type Op } from "@/lib/offline";
+import { applyQueue, enqueue, hasQueue, isNetErr, offlineNow, queued, rpcLogSet, useQueueVersion, type Op } from "@/lib/offline";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { db } from "@/lib/supabase/browser";
 import { useToast } from "@/components/Providers";
@@ -14,7 +14,8 @@ export type Plan = { id: string; name: string; features: string[] };
 export type ClientRow = { id: string; name: string; planId: string | null; plan: string | null; status: "pending" | "active" | "paused"; createdAt: string; objective: string | null; objectiveAt: string | null; accessRequestedAt?: string | null; objectiveVideo?: boolean; objectiveVideoId?: string | null; planSince?: string | null; heightCm?: number | null; startWeight?: number | null };
 export type Ex = { id: string; name: string; category: string; muscle: string | null; equipment: string | null; difficulty: number; instructions: string | null; videoRef: string | null; used: number; image?: string | null; suggSets?: number | null; suggReps?: string | null; alts?: string[] };
 // superset (0067): este ejercicio va en biserie con el siguiente.
-export type RoutineItem = { exerciseId: string; name: string; hasVideo: boolean; sets: number; reps: string; rest: number | null; image?: string | null; muscle?: string | null; superset?: boolean };
+// seconds (0068): ejercicio por tiempo, segundos por serie.
+export type RoutineItem = { exerciseId: string; name: string; hasVideo: boolean; sets: number; reps: string; rest: number | null; image?: string | null; muscle?: string | null; superset?: boolean; seconds?: number | null };
 // video: enlace de YouTube; videoId/poster (0057): vídeo subido desde el celular (Bunny) y su portada. Es uno u otro.
 export type Routine = { id: string; name: string; category: string | null; minutes: number | null; video: string | null; videoId?: string | null; poster?: string | null; items: RoutineItem[] };
 
@@ -41,13 +42,14 @@ export const fetchExercises = async (): Promise<Ex[]> => {
 };
 export const fetchRoutines = async (): Promise<Routine[]> => {
   const q = (extra: string, it = "") => db().from("routine_templates").select(`id,name,category,est_minutes,video_ref${extra},template_items(position,exercise_id,sets,reps,rest_seconds${it},exercises(name,video_ref,image,muscle_group))`).eq("active", true).order("created_at", { ascending: false });
-  let { data, error } = await q(",video_id,video_poster", ",superset_next");
+  let { data, error } = await q(",video_id,video_poster", ",superset_next,work_seconds");
+  if (error && missingColumn(error)) ({ data, error } = await q(",video_id,video_poster", ",superset_next"));   // base sin la 0068 (por tiempo)
   if (error && missingColumn(error)) ({ data, error } = await q(",video_id,video_poster"));   // base sin la 0067 (biseries)
   if (error && missingColumn(error)) ({ data, error } = await q(""));   // base sin la 0057
   if (error) throw error;
-  type It = { position: number; exercise_id: string; sets: number; reps: string; rest_seconds: number | null; superset_next?: boolean | null; exercises: { name: string; video_ref: string | null; image?: string | null; muscle_group?: string | null } | null };
+  type It = { position: number; exercise_id: string; sets: number; reps: string; rest_seconds: number | null; superset_next?: boolean | null; work_seconds?: number | null; exercises: { name: string; video_ref: string | null; image?: string | null; muscle_group?: string | null } | null };
   return (data as unknown as RoutineRaw[]).map((r) => ({ id: r.id, name: r.name, category: r.category, minutes: r.est_minutes, video: r.video_ref, videoId: r.video_id ?? null, poster: r.video_poster ?? null,
-    items: ((r.template_items as unknown as It[]) ?? []).sort((a, b) => a.position - b.position).map((i) => ({ exerciseId: i.exercise_id, name: i.exercises?.name ?? "—", hasVideo: !!i.exercises?.video_ref, sets: i.sets, reps: i.reps, rest: i.rest_seconds, image: i.exercises?.image ?? null, muscle: i.exercises?.muscle_group ?? null, superset: !!i.superset_next })) }));
+    items: ((r.template_items as unknown as It[]) ?? []).sort((a, b) => a.position - b.position).map((i) => ({ exerciseId: i.exercise_id, name: i.exercises?.name ?? "—", hasVideo: !!i.exercises?.video_ref, sets: i.sets, reps: i.reps, rest: i.rest_seconds, image: i.exercises?.image ?? null, muscle: i.exercises?.muscle_group ?? null, superset: !!i.superset_next, seconds: i.work_seconds ?? null })) }));
 };
 
 export const KEYS = { plans: ["plans"], clients: ["clients"], exercises: ["exercises"], routines: ["routines"] } as const;
@@ -146,7 +148,7 @@ export function useArchive(table: "exercises" | "routine_templates") {
 }
 // file / keepUploaded (0057): igual que en ejercicios. Al terminar la subida el vídeo llega también a los planes activos que
 // tienen esta rutina (lo hace la base de datos), salvo donde Yeff grabó un vídeo personal.
-export type RoutineInput = { id?: string; name: string; category: string; minutes: number | null; video: string | null; items: { exercise_id: string; sets: number; reps: string; rest_seconds: number | null; superset_next?: boolean }[]; file?: File | null; keepUploaded?: boolean; hadUploaded?: boolean };
+export type RoutineInput = { id?: string; name: string; category: string; minutes: number | null; video: string | null; items: { exercise_id: string; sets: number; reps: string; rest_seconds: number | null; superset_next?: boolean; work_seconds?: number | null }[]; file?: File | null; keepUploaded?: boolean; hadUploaded?: boolean };
 export function useSaveRoutine() {
   const qc = useQueryClient(), toast = useToast(), upload = useBackgroundUpload();
   return useMutation({
@@ -171,7 +173,7 @@ export function useSaveRoutine() {
 }
 
 // ---- Entrenamiento por días ----
-export type PlanItem = { superset?: boolean; image?: string | null; id: string; exerciseId?: string | null; position: number; sets: number; reps: string; rest: number | null; weight: number | null; name: string; muscle: string | null; equipment: string | null; videoRef: string | null; instructions: string | null };
+export type PlanItem = { seconds?: number | null; superset?: boolean; image?: string | null; id: string; exerciseId?: string | null; position: number; sets: number; reps: string; rest: number | null; weight: number | null; name: string; muscle: string | null; equipment: string | null; videoRef: string | null; instructions: string | null };
 export type PlanDay = { id: string; weekday: number; week: number; name: string; minutes: number | null; category: string | null; videoRef: string | null; hasPersonalVideo: boolean; videoId?: string | null; templateId?: string | null; poster?: string | null; items: PlanItem[] };
 export type PlanLevel = "beginner" | "intermediate" | "advanced";
 export type TrainingPlan = { id: string; name: string; status: "active" | "finished"; startsOn: string; endsOn: string | null; level: PlanLevel | null; levelReason: string | null; reviewOn: string | null; coachNote: string | null; cycleWeeks: number; week: number; allDays: PlanDay[]; days: PlanDay[] };
@@ -235,7 +237,7 @@ export function useClearDay(clientId: string) {
   });
 }
 // 15-nov: Jeff ajusta series, repeticiones, descanso y peso de cada ejercicio en el plan de ESE cliente (no toca el catálogo).
-export type ItemPatch = { sets?: number; reps?: string; rest?: number | null; weight?: number | null; superset?: boolean };   // superset: biserie con el siguiente (0067)
+export type ItemPatch = { sets?: number; reps?: string; rest?: number | null; weight?: number | null; superset?: boolean; seconds?: number | null };   // seconds: por tiempo (0068); superset: biserie con el siguiente (0067)
 export function useSetItem(clientId: string) {
   const qc = useQueryClient(), toast = useToast(), key = ["plans-of", clientId];
   return useMutation({
@@ -244,11 +246,12 @@ export function useSetItem(clientId: string) {
       if (v.patch.sets !== undefined) row.sets = v.patch.sets; if (v.patch.reps !== undefined) row.reps = v.patch.reps;
       if (v.patch.rest !== undefined) row.rest_seconds = v.patch.rest; if (v.patch.weight !== undefined) row.target_weight = v.patch.weight;
       if (v.patch.superset !== undefined) row.superset_next = v.patch.superset;
+      if (v.patch.seconds !== undefined) row.work_seconds = v.patch.seconds;
       const { error } = await db().from("plan_items").update(row).eq("id", v.itemId); if (error) throw error;
     },
     onMutate: async (v) => { await qc.cancelQueries({ queryKey: key }); const prev = qc.getQueryData<TrainingPlan[]>(key);
       qc.setQueryData<TrainingPlan[]>(key, (l) => patchPlans(l, (ds) => ds.map((d) => ({ ...d, items: d.items.map((i) => (i.id === v.itemId ? { ...i, ...v.patch } : i)) })))); return { prev }; },
-    onError: (e, v, ctx) => { qc.setQueryData(key, ctx?.prev); toast(v.patch.superset !== undefined && (missingColumn(e as { code?: string; message?: string }) || (e as { code?: string }).code === "PGRST204") ? "Las biseries todavía no están activas en la base de datos (falta la actualización 0067)." : "No pudimos guardar el cambio. Inténtalo de nuevo.", true); },
+    onError: (e, v, ctx) => { qc.setQueryData(key, ctx?.prev); toast((v.patch.superset !== undefined || v.patch.seconds !== undefined) && (missingColumn(e as { code?: string; message?: string }) || (e as { code?: string }).code === "PGRST204") ? v.patch.seconds !== undefined ? "Los ejercicios por tiempo todavía no están activos en la base de datos (falta la actualización 0068)." : "Las biseries todavía no están activas en la base de datos (falta la actualización 0067)." : "No pudimos guardar el cambio. Inténtalo de nuevo.", true); },
     onSuccess: () => notifyPlan(clientId, "training"),
   });
 }
@@ -291,7 +294,7 @@ export function useRequestAccess(profileId: string) {
   });
 }
 export const useMe = (profileId: string) => useQuery({ queryKey: ["me", profileId], staleTime: 60_000, enabled: !!profileId, queryFn: () => fetchMe(profileId) });
-export type SetLog = { itemId: string | null; setNumber: number; reps: number | null; weight: number | null };
+export type SetLog = { itemId: string | null; setNumber: number; reps: number | null; weight: number | null; seconds?: number | null };
 export type WorkoutLog = { id: string; date: string; effort: number | null; note: string | null; completed: boolean; coachComment: string | null; coachCommentAudio: string | null; coachCommentImage?: string | null; coachCommentVideo?: boolean; edits?: number; sets: SetLog[]; routine?: string | null; dayId?: string | null; coachAt?: string | null; feedbackSeenAt?: string | null };
 export { localDate };
 export const fetchLogs = (clientId: string): Promise<WorkoutLog[]> => loadLogs(db(), clientId);
@@ -311,12 +314,12 @@ export function useLogSet(clientId: string) {
   const qc = useQueryClient(), toast = useToast(), key = ["logs", clientId];
   return useMutation({
     networkMode: "always",
-    mutationFn: (v: { date: string; itemId: string; setNumber: number; reps: number; weight: number | null }) =>
-      viaQueue(clientId, { t: "set", ...v }, () => db().rpc("log_set", { p_date: v.date, p_item: v.itemId, p_set: v.setNumber, p_reps: v.reps, p_weight: v.weight })),
+    mutationFn: (v: { date: string; itemId: string; setNumber: number; reps: number | null; weight: number | null; seconds?: number | null }) =>
+      viaQueue(clientId, { t: "set", ...v }, () => rpcLogSet(v)),
     onMutate: async (v) => {
       await qc.cancelQueries({ queryKey: key }); const prev = qc.getQueryData<WorkoutLog[]>(key);
       qc.setQueryData<WorkoutLog[]>(key, (l = []) => {
-        const s: SetLog = { itemId: v.itemId, setNumber: v.setNumber, reps: v.reps, weight: v.weight };
+        const s: SetLog = { itemId: v.itemId, setNumber: v.setNumber, reps: v.reps, weight: v.weight, seconds: v.seconds ?? null };
         const has = l.some((x) => x.date === v.date);
         const base = has ? l : [{ id: "tmp", date: v.date, effort: null, note: null, completed: false, coachComment: null, coachCommentAudio: null, sets: [] }, ...l];
         return base.map((x) => (x.date === v.date ? { ...x, sets: [...x.sets.filter((y) => !(y.itemId === v.itemId && y.setNumber === v.setNumber)), s] } : x));
@@ -408,20 +411,21 @@ export const fetchActivePlanClients = async (): Promise<string[]> => {
   const { data, error } = await db().from("training_plans").select("client_id").eq("status", "active"); if (error) throw error; return (data as unknown as { client_id: string }[]).map((r) => r.client_id);
 };
 export const useActivePlanClients = () => useQuery({ queryKey: ["active-plan-clients"], staleTime: 60_000, queryFn: fetchActivePlanClients });
-export type ClientLog = { id: string; date: string; routine: string | null; effort: number | null; note: string | null; completed: boolean; seen: boolean; comment: string | null; commentAudio: string | null; commentImage?: string | null; commentVideo?: string | null; edits?: number; clientSaw?: boolean; sets: { exercise: string; n: number; reps: number | null; weight: number | null; itemId: string | null; warmup: boolean }[]; swaps?: Swap[] };
+export type ClientLog = { id: string; date: string; routine: string | null; effort: number | null; note: string | null; completed: boolean; seen: boolean; comment: string | null; commentAudio: string | null; commentImage?: string | null; commentVideo?: string | null; edits?: number; clientSaw?: boolean; sets: { exercise: string; n: number; reps: number | null; weight: number | null; itemId: string | null; warmup: boolean; seconds?: number | null }[]; swaps?: Swap[] };
 // Cambio de ejercicio que hizo el cliente ese día (0044): en lugar de "from" hizo "to".
 export type Swap = { itemId: string; from: string; to: string };
 type SwapRaw = { plan_item_id: string; from_name: string; to_name: string };
 const mapSwaps = (r?: SwapRaw[] | null): Swap[] => (r ?? []).map((x) => ({ itemId: x.plan_item_id, from: x.from_name, to: x.to_name }));
-type ClientLogRaw = { id: string; log_date: string; effort: number | null; note: string | null; completed_at: string | null; coach_seen_at: string | null; coach_comment: string | null; coach_comment_audio: string | null; coach_comment_image?: string | null; coach_comment_video?: string | null; feedback_seen_at?: string | null; plan_days: { name: string } | null; set_logs: { exercise_name: string; set_number: number; reps: number | null; weight: number | null; plan_item_id: string | null; kind: string }[]; exercise_swaps?: SwapRaw[] };
+type ClientLogRaw = { id: string; log_date: string; effort: number | null; note: string | null; completed_at: string | null; coach_seen_at: string | null; coach_comment: string | null; coach_comment_audio: string | null; coach_comment_image?: string | null; coach_comment_video?: string | null; feedback_seen_at?: string | null; plan_days: { name: string } | null; set_logs: { exercise_name: string; set_number: number; reps: number | null; weight: number | null; plan_item_id: string | null; kind: string; seconds?: number | null }[]; exercise_swaps?: SwapRaw[] };
 export const useClientLogs = (clientId: string) => useQuery({ queryKey: ["client-logs", clientId], staleTime: 30_000, queryFn: async (): Promise<ClientLog[]> => {
-  const q = (extra: string) => db().from("workout_logs").select(`id,log_date,effort,note,completed_at,coach_seen_at,coach_comment,coach_comment_audio${extra},feedback_seen_at,plan_days(name),set_logs(exercise_name,set_number,reps,weight,plan_item_id,kind)`).eq("client_id", clientId).order("log_date", { ascending: false }).limit(15);
-  let { data, error } = await q(",coach_comment_image,coach_comment_video,edits,exercise_swaps(plan_item_id,from_name,to_name)");
+  const q = (extra: string, sl = "") => db().from("workout_logs").select(`id,log_date,effort,note,completed_at,coach_seen_at,coach_comment,coach_comment_audio${extra},feedback_seen_at,plan_days(name),set_logs(exercise_name,set_number,reps,weight,plan_item_id,kind${sl})`).eq("client_id", clientId).order("log_date", { ascending: false }).limit(15);
+  let { data, error } = await q(",coach_comment_image,coach_comment_video,edits,exercise_swaps(plan_item_id,from_name,to_name)", ",seconds");
+  if (error && missingColumn(error)) ({ data, error } = await q(",coach_comment_image,coach_comment_video,edits,exercise_swaps(plan_item_id,from_name,to_name)"));   // base sin la 0068
   if (error && missingTable(error)) ({ data, error } = await q(",coach_comment_image,coach_comment_video,edits"));   // base sin la 0044
   if (error && missingColumn(error)) ({ data, error } = await q(",coach_comment_image,coach_comment_video"));
   if (error && missingColumn(error)) ({ data, error } = await q(""));   // base sin la 0041
   if (error) throw error;
-  return (data as unknown as ClientLogRaw[]).map((l) => ({ id: l.id, date: l.log_date, routine: l.plan_days?.name ?? null, effort: l.effort, note: l.note, completed: !!l.completed_at, seen: !!l.coach_seen_at, comment: l.coach_comment, commentAudio: l.coach_comment_audio, commentImage: l.coach_comment_image ?? null, commentVideo: l.coach_comment_video ?? null, edits: (l as { edits?: number }).edits ?? 0, clientSaw: !!l.feedback_seen_at && !!l.coach_seen_at && l.feedback_seen_at >= l.coach_seen_at, sets: l.set_logs.map((x) => ({ exercise: x.exercise_name, n: x.set_number, reps: x.reps, weight: x.weight, itemId: x.plan_item_id, warmup: x.kind === "warmup" })), swaps: mapSwaps(l.exercise_swaps) }));
+  return (data as unknown as ClientLogRaw[]).map((l) => ({ id: l.id, date: l.log_date, routine: l.plan_days?.name ?? null, effort: l.effort, note: l.note, completed: !!l.completed_at, seen: !!l.coach_seen_at, comment: l.coach_comment, commentAudio: l.coach_comment_audio, commentImage: l.coach_comment_image ?? null, commentVideo: l.coach_comment_video ?? null, edits: (l as { edits?: number }).edits ?? 0, clientSaw: !!l.feedback_seen_at && !!l.coach_seen_at && l.feedback_seen_at >= l.coach_seen_at, sets: l.set_logs.map((x) => ({ exercise: x.exercise_name, n: x.set_number, reps: x.reps, weight: x.weight, itemId: x.plan_item_id, warmup: x.kind === "warmup", seconds: x.seconds ?? null })), swaps: mapSwaps(l.exercise_swaps) }));
 } });
 export const notifyFeedback = (logId: string) => { void fetch("/api/push/feedback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ logId }) }).catch(() => {}); };
 export function useReviewWorkout(clientId: string) {

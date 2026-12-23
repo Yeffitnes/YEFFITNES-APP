@@ -15,6 +15,7 @@ import { useToast } from "@/components/Providers";
 import { useOfflineSync } from "@/lib/offline";
 import { bestBefore, useRecords } from "@/lib/extras";
 import { HabitsCard, OfflineBanner, RecordPop, RestTimer, primeSound, type RecordHit, type Rest } from "./WorkoutExtras";
+import { TimedFocus } from "./FocusTimer";
 import { localDate, useFinish, useLogs, useLogSet, useUnlogSet, useMe, useMyAnnouncements, useSwapExercise, useSwapOptions, useTrainingPlans, type PlanDay, type PlanItem, type SetLog, type SwapAlt, type SwapOptions, type WorkoutLog } from "@/lib/queries";
 import { useProfile } from "@/components/Providers";
 import { FeatureGate } from "@/components/FeatureGate";
@@ -25,11 +26,12 @@ import { FeaturedVideo, NutritionTodayCard, ObjectiveCard, ProgressCard, Session
 import { AvisosBar, TodayPlan, type TrainStatus } from "./TodayPlan";
 import { CHECK_ICON } from "./icons";
 import { VideoModal, PLAY_PATH, warmYoutube } from "./VideoModal";
-import { DAY_LONG, categoryLabel, weekDates } from "@/lib/week";
+import { DAY_LONG, weekDates } from "@/lib/week";
 import { Icon } from "@/components/ui/Icon";
 import { QuickRow } from "./QuickRow";
 import { RoutineVideo } from "./RoutineVideo";
 import { SsGroup, SsLetter, ssBlocks, ssName } from "@/components/Superset";
+import { DayTitle, dayIndex } from "./DayTitle";
 import { isBunnyRef, ytThumb } from "@/lib/video-poster";
 import { PendingSection, PlanWait } from "./LockedPanel";
 import { repRange, repTarget, setTip } from "@/lib/progression";
@@ -109,7 +111,7 @@ export function HoyView() {
         training={me.data && !me.data.features.includes("training") ? <FeatureGate features={me.data.features} feature="training" name={name}><span /></FeatureGate>
           : !plan ? <PlanWait kind="training" />
           : !day ? <div className="card card-routine"><div className="card-tag">Hoy</div><div className="card-title">Día de descanso</div><p className="empty-note">No tienes rutina hoy. El descanso también es parte del entrenamiento.</p></div>
-          : <Routine key={day.id} cid={cid} day={day} title={day.name} items={day.items} log={logToday} logs={logList} today={today} guide={logList.filter((l) => l.completed).length < 2} />}
+          : <Routine key={day.id} cid={cid} day={day} title={day.name} program={plan.name} {...dayIndex(plan.days, day.weekday)} items={day.items} log={logToday} logs={logList} today={today} guide={logList.filter((l) => l.completed).length < 2} />}
         nutrition={<NutritionTodayCard cid={cid} features={me.data?.features ?? []} name={name} />} />
       <section id="para-ti" className="av-sec" aria-label="Avisos para ti">
       <div className="av-h">Para ti</div>
@@ -145,15 +147,20 @@ const effective = (i: PlanItem, o?: SwapOptions): PlanItem & { from?: string } =
   const a = o?.alts[i.id]?.find((x) => x.id === s.toId);
   return { ...i, name: s.to, image: a?.image ?? null, instructions: a?.instructions ?? null, videoRef: a?.videoRef ?? null, muscle: a?.muscle ?? null, equipment: a?.equipment ?? null, weight: null, from: s.from };
 };
-function Routine({ cid, day, title, items: planned, log, logs, today, guide }: { cid: string; day: PlanDay; title: string; items: PlanItem[]; log?: WorkoutLog; logs: WorkoutLog[]; today: string; guide: boolean }) {
+function Routine({ cid, day, title, items: planned, log, logs, today, guide, program, index, total }: { program?: string; index: number; total: number; cid: string; day: PlanDay; title: string; items: PlanItem[]; log?: WorkoutLog; logs: WorkoutLog[]; today: string; guide: boolean }) {
   const swapOpts = useSwapOptions(cid, today), items = planned.map((i) => effective(i, swapOpts.data));
   // Todos los ejercicios empiezan cerrados (pedido de Cristian, 28-oct): el cliente abre el que va a hacer.
   const [open, setOpen] = useState<string | null>(null), [editing, setEditing] = useState(false), [video, setVideo] = useState<PlanItem | null>(null), [teaser, setTeaser] = useState<"yt" | "personal" | null>(null), [pic, setPic] = useState<PlanItem | null>(null);
   const [effort, setEffort] = useState(log?.effort ?? 0), [note, setNote] = useState(log?.note ?? ""), [unfold, setUnfold] = useState(false), [just, setJust] = useState<JustSaved | null>(null);
   // Descanso y récords (30-oct, noche). El récord se compara con el mejor peso ANTES de hoy; en la misma sesión solo se celebra si lo vuelve a superar.
   const [rest, setRest] = useState<Rest | null>(null), [hit, setHit] = useState<RecordHit | null>(null), recs = useRecords(cid), cheered = useRef<Record<string, number>>({});
-  const onSetSaved = (i: PlanItem, setNumber: number, reps: number, weight: number | null) => {
-    setJust({ itemId: i.id, setNumber, reps, weight, at: Date.now() });
+  // 0068: cronómetro en pantalla completa de un ejercicio por tiempo (desde qué serie arranca).
+  const [focus, setFocus] = useState<{ item: PlanItem; start: number } | null>(null), logSet = useLogSet(cid);
+  const inSuperset = (i: PlanItem) => (ssBlocks(items).find((b) => b.items.some((x) => x.id === i.id))?.items.length ?? 1) > 1;
+  // fromFocus: la serie la guardó el cronómetro; él mismo maneja el descanso entre sus series (no se abre la barra).
+  const onSetSaved = (i: PlanItem, setNumber: number, reps: number, weight: number | null, secs?: number, fromFocus = false) => {
+    if (i.seconds == null) setJust({ itemId: i.id, setNumber, reps, weight, at: Date.now() });
+    if (fromFocus && !inSuperset(i)) { setRest(null); return; }
     // Descanso SOLO entre series del mismo ejercicio (pedido de Cristian, 12-nov): si con esta serie el ejercicio queda completo, no hay
     // cronómetro hasta que empiece el siguiente. Antes contaba las series de toda la rutina y salía al terminar un ejercicio, e incluso al final.
     const mine = new Set(saved(i.id).filter((s) => s.setNumber <= i.sets).map((s) => s.setNumber)); if (setNumber <= i.sets) mine.add(setNumber);
@@ -170,6 +177,7 @@ function Routine({ cid, day, title, items: planned, log, logs, today, guide }: {
       }
     } else if (i.rest && i.rest > 0 && mine.size < i.sets) { primeSound(); setRest({ end: Date.now() + i.rest * 1000, total: i.rest, label: i.name, itemId: i.id }); }
     else setRest(null);
+    void secs;
     const prev = bestBefore(recs.data, i.name, today);
     if (weight != null && prev != null && prev > 0 && weight > Math.max(prev, cheered.current[i.name] ?? 0)) { cheered.current[i.name] = weight; setHit({ exercise: i.name, weight, prev, at: Date.now() }); }
   };
@@ -211,9 +219,7 @@ function Routine({ cid, day, title, items: planned, log, logs, today, guide }: {
       <OfflineBanner cid={cid} />
       <RestTimer rest={rest} onChange={setRest} />
       <RecordPop hit={hit} onClose={() => setHit(null)} />
-      <div className="card-tag"><span className="live-dot" />Rutina de hoy</div>
-      <div className="card-title">{title}</div>
-      <div className="card-meta">{[`${items.length} ejercicios`, day.minutes ? `${day.minutes} min aprox.` : null, categoryLabel(day.category) ?? day.category].filter(Boolean).join(" · ")}</div>
+      <DayTitle program={program} day={day} index={index} total={total} isToday done={!!log?.completed} />
       {!log?.completed && <LastTimeFeedback logs={logs} dayId={day.id} dayName={day.name} today={today} />}
       {day.hasPersonalVideo || day.videoRef ? <RoutineVideo personal={day.hasPersonalVideo} label={day.name} poster={day.hasPersonalVideo ? day.poster : ytThumb(day.videoRef)} onWarm={() => (day.hasPersonalVideo ? prefetchPlay(`day=${day.id}`) : warmYoutube())} onOpen={() => setTeaser(day.hasPersonalVideo ? "personal" : "yt")} /> : <RoutineVideo locked label={day.name} />}
       {teaser === "personal" && <BunnyModal param={`day=${day.id}&v=${day.videoId ?? ""}`} title={day.name} sub="Vídeo de Yeff" onClose={() => setTeaser(null)} />}
@@ -227,7 +233,7 @@ function Routine({ cid, day, title, items: planned, log, logs, today, guide }: {
           <div className={`ex-row${doneNow(i) ? " done" : ""}`} role="button" tabIndex={0} aria-expanded={open === i.id} onClick={() => setOpen(open === i.id ? null : i.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(open === i.id ? null : i.id); } }}>
             <div className="ex-check" dangerouslySetInnerHTML={{ __html: CHECK_ICON }} /><ExPic image={i.image} name={i.name} size={40} className="sm" onClick={() => setPic(i)} /><div className="ex-body2"><div className="ex-name">{letter !== undefined && <SsLetter k={letter} />}{i.name}{i.from && <small className="ex-swapped"><Icon name="swap" size={11} />en lugar de {i.from}</small>}</div><div className="ex-meta">{saved(i.id).length}/{i.sets} · {i.sets}×{i.reps}{i.weight ? ` · ${i.weight} kg` : ""}</div></div>
           </div>
-          {open === i.id && <div className="ex-panel"><SwapBar cid={cid} item={i} alts={swapOpts.data?.alts[i.id] ?? []} today={today} locked={closed} hasSets={saved(i.id).length > 0} />{i.videoRef && <button className="tech-link" onClick={() => setVideo(i)}><svg viewBox="0 0 20 20"><path d={PLAY_PATH} /></svg>Ver técnica</button>}{Array.from({ length: i.sets }, (_, k) => <SetRow key={`${k}-${i.name}`} hint={guide && !anySet && k === 0} cid={cid} item={i} n={k + 1} today={today} saved={saved(i.id).find((s) => s.setNumber === k + 1)} locked={closed} onSaved={(setNumber, reps, weight) => onSetSaved(i, setNumber, reps, weight)} />)}<RepTip item={i} just={just} /></div>}
+          {open === i.id && <div className="ex-panel"><SwapBar cid={cid} item={i} alts={swapOpts.data?.alts[i.id] ?? []} today={today} locked={closed} hasSets={saved(i.id).length > 0} />{i.videoRef && <button className="tech-link" onClick={() => setVideo(i)}><svg viewBox="0 0 20 20"><path d={PLAY_PATH} /></svg>Ver técnica</button>}{i.seconds != null ? <TimedSets cid={cid} item={i} today={today} saved={saved(i.id)} locked={closed} single={inSuperset(i)} onFocus={(n) => setFocus({ item: i, start: n })} onSaved={(n, secs) => onSetSaved(i, n, 0, null, secs)} /> : Array.from({ length: i.sets }, (_, k) => <SetRow key={`${k}-${i.name}`} hint={guide && !anySet && k === 0} cid={cid} item={i} n={k + 1} today={today} saved={saved(i.id).find((s) => s.setNumber === k + 1)} locked={closed} onSaved={(setNumber, reps, weight) => onSetSaved(i, setNumber, reps, weight)} />)}{i.seconds == null && <RepTip item={i} just={just} />}</div>}
         </div>);
         return b.items.length > 1 ? <SsGroup key={b.start} items={b.items}>{b.items.map((i, k) => row(i, k))}</SsGroup> : row(b.items[0]);
       })}</div>
@@ -235,6 +241,8 @@ function Routine({ cid, day, title, items: planned, log, logs, today, guide }: {
       {video?.videoRef && (isBunnyRef(video.videoRef)   // 0057: vídeo de técnica subido por Yeff (no YouTube)
         ? <BunnyModal param={`exvideo=${video.videoRef}`} title={video.name} sub="Técnica del ejercicio" onClose={() => setVideo(null)} />
         : <VideoModal ytId={video.videoRef} title={video.name} sub="Técnica del ejercicio" onClose={() => setVideo(null)} />)}
+      {focus && focus.item.seconds != null && <TimedFocus name={focus.item.name} image={focus.item.image} work={focus.item.seconds} rest={focus.item.rest} sets={focus.item.sets} startSet={focus.start} single={inSuperset(focus.item)}
+        onSet={(n, secs) => { logSet.mutate({ date: today, itemId: focus.item.id, setNumber: n, reps: null, weight: null, seconds: secs }); onSetSaved(focus.item, n, 0, null, secs, true); }} onClose={() => setFocus(null)} />}
       {pic && <ExPicViewer image={pic.image} name={pic.name} note={pic.instructions} onClose={() => setPic(null)} />}
       <Link href="/inicio/plan" className="tech-link" style={{ marginTop: 14, display: "inline-flex" }}>Ver rutina completa <Icon name="arrow" size={13} /></Link>
       <div style={{ marginTop: 18 }}>
@@ -311,6 +319,35 @@ function RepTip({ item, just }: { item: PlanItem; just: JustSaved | null }) {
     </button>
   );
 }
+// 0068: ejercicio por tiempo. Arriba un botón grande para iniciar el cronómetro desde la primera serie que falta; cada serie se
+// puede iniciar sola o marcar a mano con ✓ (guarda el tiempo del coach), y tocar ✓ otra vez la deshace.
+const secTxt = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} min` : `${s} s`);
+function TimedSets({ cid, item, today, saved, locked, single, onFocus, onSaved }: { cid: string; item: PlanItem; today: string; saved: SetLog[]; locked: boolean; single: boolean; onFocus: (n: number) => void; onSaved: (n: number, secs: number) => void }) {
+  const log = useLogSet(cid), unlog = useUnlogSet(cid), work = item.seconds!;
+  const has = (n: number) => saved.find((s) => s.setNumber === n);
+  const next = Array.from({ length: item.sets }, (_, k) => k + 1).find((n) => !has(n));
+  const start = (n: number) => { primeSound(); onFocus(n); };
+  return (
+    <div className="tset">
+      {next && !locked && <button type="button" className="tset-go" onClick={() => start(next)}>
+        <span className="tset-go-ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18"><path d="M7 4.5v11l9-5.5z" fill="currentColor" /></svg></span>
+        <span className="tset-go-txt"><b>{next === 1 ? "Iniciar cronómetro" : `Seguir con la serie ${next}`}</b><small>{single ? `${secTxt(work)} · 5 s para prepararte` : `${item.sets - next + 1} serie${item.sets - next + 1 === 1 ? "" : "s"} de ${secTxt(work)}${item.rest ? ` · ${secTxt(item.rest)} de descanso` : ""}`}</small></span>
+      </button>}
+      {Array.from({ length: item.sets }, (_, k) => { const n = k + 1, sv = has(n);
+        return (
+          <div key={n} className={`tset-row${sv ? " on" : ""}`}>
+            <label>SERIE {n}</label>
+            <span className="tset-time">{sv ? secTxt(sv.seconds ?? work) : secTxt(work)}{sv && sv.seconds != null && sv.seconds < work ? <small> de {secTxt(work)}</small> : null}</span>
+            {!sv && !locked && <button type="button" className="tset-start" onClick={() => start(n)} aria-label={`Iniciar serie ${n}`}>Iniciar</button>}
+            <button type="button" className={`set-save${sv ? " on" : ""}`} disabled={locked || log.isPending || unlog.isPending} aria-label={sv ? `Deshacer serie ${n}` : `Marcar serie ${n} como hecha`}
+              onClick={() => { if (sv) unlog.mutate({ date: today, itemId: item.id, setNumber: n }); else { primeSound(); log.mutate({ date: today, itemId: item.id, setNumber: n, reps: null, weight: null, seconds: work }); onSaved(n, work); } }}>
+              <Icon name="check" size={16} stroke={2.6} /></button>
+          </div>);
+      })}
+    </div>
+  );
+}
+
 function SetRow({ cid, item, n, today, saved, locked, hint, onSaved }: { hint?: boolean; cid: string; item: PlanItem; n: number; today: string; saved?: SetLog; locked: boolean; onSaved?: (setNumber: number, reps: number, weight: number | null) => void }) {
   const range = repRange(item.reps), target = range ? NaN : parseInt(item.reps, 10);   // con rango, el cliente escribe lo que hizo de verdad
   // Las casillas ya traen lo planeado (editable y visible): "✓" guarda exactamente lo que se ve, nunca algo oculto.
