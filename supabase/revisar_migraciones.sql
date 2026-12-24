@@ -10,6 +10,7 @@ from (values
   ('0067', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'plan_items' and column_name = 'superset_next')),
   ('0068', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'plan_items' and column_name = 'work_seconds')),
   ('0069', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'exercises' and column_name = 'sugg_seconds')),
-  ('0070', exists (select 1 from pg_constraint where conname = 'plan_items_work_seconds_check' and pg_get_constraintdef(oid) like '%14400%'))
+  ('0070', exists (select 1 from pg_constraint where conname = 'plan_items_work_seconds_check' and pg_get_constraintdef(oid) like '%14400%')),
+  ('0071', exists (select 1 from pg_proc where proname = 'delete_exercise' and prosrc like '%superset_next%'))
 ) as m(migracion, ok)
 order by m.migracion;

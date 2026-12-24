@@ -242,7 +242,7 @@ function Routine({ cid, day, title, items: planned, log, logs, today, guide, pro
       {video?.videoRef && (isBunnyRef(video.videoRef)   // 0057: vídeo de técnica subido por Yeff (no YouTube)
         ? <BunnyModal param={`exvideo=${video.videoRef}`} title={video.name} sub="Técnica del ejercicio" onClose={() => setVideo(null)} />
         : <VideoModal ytId={video.videoRef} title={video.name} sub="Técnica del ejercicio" onClose={() => setVideo(null)} />)}
-      {focus && focus.item.seconds != null && <TimedFocus name={focus.item.name} image={focus.item.image} work={focus.item.seconds} rest={focus.item.rest} sets={focus.item.sets} startSet={focus.start} single={inSuperset(focus.item)}
+      {focus && focus.item.seconds != null && <TimedFocus name={focus.item.name} image={focus.item.image} work={focus.item.seconds} rest={focus.item.rest} sets={focus.item.sets} startSet={focus.start} single={inSuperset(focus.item)} saved={saved(focus.item.id).map((s) => s.setNumber)}
         onSet={(n, secs) => { logSet.mutate({ date: today, itemId: focus.item.id, setNumber: n, reps: null, weight: null, seconds: secs }); onSetSaved(focus.item, n, 0, null, secs, true); }} onClose={() => setFocus(null)} />}
       {pic && <ExPicViewer image={pic.image} name={pic.name} note={pic.instructions} onClose={() => setPic(null)} />}
       <Link href="/inicio/plan" className="tech-link" style={{ marginTop: 14, display: "inline-flex" }}>Ver rutina completa <Icon name="arrow" size={13} /></Link>
@@ -323,6 +323,9 @@ function RepTip({ item, just }: { item: PlanItem; just: JustSaved | null }) {
 // 0068: ejercicio por tiempo. Arriba un botón grande para iniciar el cronómetro desde la primera serie que falta; cada serie se
 // puede iniciar sola o marcar a mano con ✓ (guarda el tiempo del coach), y tocar ✓ otra vez la deshace.
 const secTxt = durText;
+// Lo que de verdad quedó guardado (24-dic): si la serie se hizo por repeticiones y después Yeff pasó el ejercicio a tiempo, se muestran
+// las repeticiones; antes salía el tiempo del plan, que el cliente nunca hizo.
+const doneTxt = (s: SetLog) => s.seconds != null ? secTxt(s.seconds) : s.reps != null ? `${s.reps} reps${s.weight != null ? ` × ${s.weight} kg` : ""}` : "Hecha";
 function TimedSets({ cid, item, today, saved, locked, single, onFocus, onSaved }: { cid: string; item: PlanItem; today: string; saved: SetLog[]; locked: boolean; single: boolean; onFocus: (n: number) => void; onSaved: (n: number, secs: number) => void }) {
   const log = useLogSet(cid), unlog = useUnlogSet(cid), work = item.seconds!;
   const has = (n: number) => saved.find((s) => s.setNumber === n);
@@ -338,7 +341,7 @@ function TimedSets({ cid, item, today, saved, locked, single, onFocus, onSaved }
         return (
           <div key={n} className={`tset-row${sv ? " on" : ""}`}>
             <label>SERIE {n}</label>
-            <span className="tset-time">{sv ? secTxt(sv.seconds ?? work) : secTxt(work)}{sv && sv.seconds != null && sv.seconds < work ? <small> de {secTxt(work)}</small> : null}</span>
+            <span className="tset-time">{sv ? doneTxt(sv) : secTxt(work)}{sv && sv.seconds != null && sv.seconds < work ? <small> de {secTxt(work)}</small> : null}</span>
             {!sv && !locked && <button type="button" className="tset-start" onClick={() => start(n)} aria-label={`Iniciar serie ${n}`}>Iniciar</button>}
             <button type="button" className={`set-save${sv ? " on" : ""}`} disabled={locked || log.isPending || unlog.isPending} aria-label={sv ? `Deshacer serie ${n}` : `Marcar serie ${n} como hecha`}
               onClick={() => { if (sv) unlog.mutate({ date: today, itemId: item.id, setNumber: n }); else { primeSound(); log.mutate({ date: today, itemId: item.id, setNumber: n, reps: null, weight: null, seconds: work }); onSaved(n, work); } }}>
@@ -360,6 +363,10 @@ function SetRow({ cid, item, n, today, saved, locked, hint, onSaved }: { hint?: 
   const toggle = () => { if (saved && !dirty) { if (!locked && !unlog.isPending) unlog.mutate({ date: today, itemId: item.id, setNumber: n }); return; } save(); };
   const save = () => { if (!ok || locked || log.isPending) return; log.mutate({ date: today, itemId: item.id, setNumber: n, reps: repsVal, weight: wVal ?? null }); onSaved?.(n, repsVal, wVal ?? null); };
   const onKey = (e: React.KeyboardEvent) => { if (e.key === "Enter") { e.preventDefault(); save(); } };
+  // Se hizo por tiempo y después Yeff pasó el ejercicio a repeticiones: se ve lo que hizo y se puede deshacer.
+  if (saved && saved.reps == null && saved.seconds != null) return (
+    <div className="tset-row on"><label>SERIE {n}</label><span className="tset-time">{doneTxt(saved)}</span>
+      <button type="button" className="set-save on" disabled={locked || unlog.isPending} aria-label={`Deshacer serie ${n}`} onClick={() => unlog.mutate({ date: today, itemId: item.id, setNumber: n })}><Icon name="check" size={15} stroke={2.2} /></button></div>);
   return (
     <div className="set-row">
       <label>SERIE {n}</label>

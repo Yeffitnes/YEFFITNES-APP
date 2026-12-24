@@ -62,5 +62,22 @@ begin
   update public.plan_items set superset_next = false where plan_day_id = pd;
   perform pg_temp.reset();
   if exists (select 1 from public.plan_items where plan_day_id = pd and superset_next) then bad:=bad||' [Yeff no pudo separar]'; end if;
+  -- 0071: eliminar un ejercicio que cierra una biserie (A+B, C suelto) suelta A en la rutina y en el plan; borrar el del medio de una
+  -- triserie (A+M+C) deja A+C; con el ejercicio repetido al final del grupo (A+B+B, C) también se suelta
+  declare x uuid[] := '{}'; nm text; id1 uuid; r1 uuid; r2 uuid; r3 uuid; d1 uuid; begin
+    perform pg_temp.reset();
+    foreach nm in array array['A 0071','B 0071','C 0071','M 0071'] loop insert into public.exercises (workspace_id, name) values (ws, nm) returning id into id1; x := x || id1; end loop;
+    perform pg_temp.as_user(jeff);
+    r1 := public.save_routine(null, 'Par 0071', 'F', 10, jsonb_build_array(jsonb_build_object('exercise_id',x[1],'sets',3,'reps','10','superset_next',true), jsonb_build_object('exercise_id',x[2],'sets',3,'reps','10'), jsonb_build_object('exercise_id',x[3],'sets',3,'reps','10')));
+    r2 := public.save_routine(null, 'Tri 0071', 'F', 10, jsonb_build_array(jsonb_build_object('exercise_id',x[1],'sets',3,'reps','10','superset_next',true), jsonb_build_object('exercise_id',x[4],'sets',3,'reps','10','superset_next',true), jsonb_build_object('exercise_id',x[3],'sets',3,'reps','10')));
+    r3 := public.save_routine(null, 'Rep 0071', 'F', 10, jsonb_build_array(jsonb_build_object('exercise_id',x[1],'sets',3,'reps','10','superset_next',true), jsonb_build_object('exercise_id',x[2],'sets',3,'reps','10','superset_next',true), jsonb_build_object('exercise_id',x[2],'sets',3,'reps','10'), jsonb_build_object('exercise_id',x[3],'sets',3,'reps','10')));
+    d1 := public.assign_day(pl, 3, r1, 1);
+    begin perform pg_temp.as_user(a); perform public.delete_exercise(x[2]); bad:=bad||' [el cliente eliminó un ejercicio]'; exception when others then null; end;
+    perform pg_temp.as_user(jeff); perform public.delete_exercise(x[2]); perform public.delete_exercise(x[4]); perform pg_temp.reset();
+    select string_agg(superset_next::text, ',' order by position) into flags from public.template_items where template_id = r1; if flags is distinct from 'false,false' then bad:=bad||' [0071 rutina '||coalesce(flags,'nada')||']'; end if;
+    select string_agg(superset_next::text, ',' order by position) into flags from public.plan_items where plan_day_id = d1; if flags is distinct from 'false,false' then bad:=bad||' [0071 plan '||coalesce(flags,'nada')||']'; end if;
+    select string_agg(superset_next::text, ',' order by position) into flags from public.template_items where template_id = r2; if flags is distinct from 'true,false' then bad:=bad||' [0071 triserie '||coalesce(flags,'nada')||']'; end if;
+    select string_agg(superset_next::text, ',' order by position) into flags from public.template_items where template_id = r3; if flags is distinct from 'false,false' then bad:=bad||' [0071 repetido '||coalesce(flags,'nada')||']'; end if;
+  end;
   raise notice 'RESULTADO ATAQUES BISERIES: %', coalesce(nullif(bad,''),'ninguno');
 end $$;

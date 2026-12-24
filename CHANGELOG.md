@@ -1,4 +1,20 @@
 # CHANGELOG
+## 2026-12-24 (mañana) - Revisión de lo hecho del 18 al 24-dic: diez arreglos (cronómetro, descanso, biseries, ficha y editor)
+Pedido de Cristian: revisar a fondo lo hecho desde la 0068 y arreglar lo encontrado (aprobó del 1 al 10).
+- **Cronómetro por tiempo** (`FocusTimer.tsx`, `HoyView.tsx`):
+  1. Se salta las series que ya están guardadas. Antes las repetía y les cambiaba el tiempo.
+  2. "−10 s" con menos de 10 s por delante guarda lo que de verdad entrenó (antes, de menos).
+  3. Salir con la X (o Escape) a mitad de una serie la pausa y pregunta: Guardar y salir, Seguir con la serie o Salir sin guardar. Con menos de 3 s de serie, sale sin preguntar.
+  7. En pausa, "Empezar ya" y "Saltar" siguen de una vez (antes se quedaba en 0).
+- **Descanso** (`WorkoutExtras.tsx`): 6. "¡Listo!" se cierra solo a los 3,5 s. Fallaba también en producción: el reloj que sigue corriendo cancelaba el cierre. Además, al abrir ya no aparece por un instante un segundo de más (1:01).
+- **Ficha y editor de rutina:**
+  4. Pasar un ejercicio a Tiempo y volver a Repeticiones recupera las repeticiones y el peso (y al revés, el tiempo). En la ficha se recuerda en ese aparato (localStorage `yf.count.<ejercicio del plan>`); desde otro aparato vuelve a "15-20" sin peso, como antes.
+  10. Al mover filas o cambiar de ejercicio, la unidad (min/s) se ajusta al valor (`DurationInput.tsx`).
+- **Biseries:** 5. Eliminar un ejercicio que cierra una biserie suelta al de arriba (migración **0071**); lo mismo al guardar una rutina con una fila incompleta en medio (`RoutinesView.tsx`). La 0071 no corrige uniones que ya hubieran quedado mal.
+- **Textos:** 8. Al revisar, Yeff ve "20 min" y no "1200 s". 9. Una serie hecha por repeticiones en un ejercicio que después pasó a tiempo muestra lo que hizo ("12 reps × 40 kg"), y al revés ("45 s"), y se puede deshacer.
+- Pendiente de decidir: el resumen de la semana no cuenta las series por tiempo (`useWeek` en `WeekSummary.tsx`).
+- Pruebas: `tests/e2e/tiempo2.js` (nueva, en `all.sh`) y caso de la 0071 en `supabase/tests/rls_superset.sql`.
+Revertir: `git revert` de este commit; en Supabase, volver a crear `delete_exercise` con el texto de la 0065.
 ## 2026-12-24 - Agregar y quitar ejercicios en el día de un cliente; editor de rutina más cómodo en el celular
 Pedido de Cristian: (1) en el celular, el campo del tiempo en el editor de rutina quedaba muy angosto y no se entendían las flechas; (2) Yeff quiere agregar o quitar un ejercicio solo para un cliente, en su semana, sin tener que editar el programa.
 - **Editor de rutina:** subir (↑), bajar (↓) y quitar (×) pasaron arriba, al lado del ejercicio (las flechas cambian el orden; ahora tienen texto de ayuda). La fila de abajo queda con Series, Tiempo/Reps y Descanso, y el tiempo tiene más ancho (unos 80 px para el número en un celular).

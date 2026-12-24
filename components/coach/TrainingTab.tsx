@@ -228,6 +228,14 @@ function DayItems({ day, items, clientId, exercises }: { day: PlanDay; items: Pl
 function ItemRow({ n, item, clientId, letter, onRemove }: { n: number; item: PlanItem; clientId: string; letter?: number; onRemove?: () => void }) {
   const save = useSetItem(clientId), [ask, setAsk] = useState(false);
   const put = (patch: ItemPatch) => save.mutate({ itemId: item.id, patch });
+  // Repeticiones <-> Tiempo (24-dic): lo que había en el otro modo se recuerda en este aparato, para que un toque por error no borre lo
+  // que Yeff había puesto. Antes, volver a Repeticiones dejaba "15-20" y sin peso.
+  const swapMode = (timed: boolean) => {
+    const k = `yf.count.${item.id}`; let was: { reps?: string; weight?: number | null; seconds?: number } = {};
+    try { was = JSON.parse(localStorage.getItem(k) ?? "{}"); localStorage.setItem(k, JSON.stringify(timed ? { ...was, reps: item.reps, weight: item.weight } : { ...was, seconds: item.seconds })); } catch { /* sin almacenamiento */ }
+    const s = was.seconds ?? 30;
+    put(timed ? { seconds: s, reps: durText(s), weight: null } : { seconds: null, reps: was.reps ?? "15-20", weight: was.weight ?? null });
+  };
   return (
     <div className="tp-item">
       <div className="tp-item-top"><span className="rf-num">{n}</span><ExPic image={item.image} name={item.name} size={34} className="tp-pic" /><b>{letter !== undefined && <SsLetter k={letter} />}{item.name}</b>
@@ -235,7 +243,7 @@ function ItemRow({ n, item, clientId, letter, onRemove }: { n: number; item: Pla
           ? <span className="tp-del-ask">¿Quitar? <button type="button" onClick={() => { setAsk(false); onRemove(); }}>Sí, quitar</button><button type="button" onClick={() => setAsk(false)}>No</button></span>
           : <button type="button" className="tp-del" onClick={() => setAsk(true)} aria-label={`Quitar ${item.name} de este día`} title="Quitar de este día (solo este cliente)">×</button>)}
       </div>
-      <CountMode n={n} timed={item.seconds != null} onChange={(t) => put(t ? { seconds: 30, reps: durText(30), weight: null } : { seconds: null, reps: "15-20" })} />
+      <CountMode n={n} timed={item.seconds != null} onChange={swapMode} />
       <div className="rf-grid four">
         <label>Series<input type="number" inputMode="numeric" min={1} max={20} defaultValue={item.sets} aria-label={`Series de ${item.name}`}
           onBlur={(e) => { const v = Math.round(Number(e.target.value)); if (v >= 1 && v <= 20 && v !== item.sets) put({ sets: v }); else e.target.value = String(item.sets); }} /></label>

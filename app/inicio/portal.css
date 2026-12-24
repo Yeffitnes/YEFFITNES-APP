@@ -1689,6 +1689,11 @@ html{overflow-x:hidden; max-width:100%;} body{overflow-x:clip; max-width:100%;}
 .fx-sets i.now{background:#fff}
 .fx-acts{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:10px}
 .fx-acts:has(> :only-child){grid-template-columns:1fr}
+.fx-ask{display:grid;gap:10px}
+.fx-ask p{margin:0 0 2px;text-align:center;font-size:14px;color:rgba(255,255,255,.7)}
+.fx-ask p b{display:block;font-family:var(--font-display),sans-serif;font-size:19px;color:#fff;margin-bottom:2px}
+.fx-ask .fx-btn{height:54px}
+.fx-ask .fx-plain{height:44px;background:none;border-color:transparent;color:rgba(255,255,255,.7);font-size:14.5px}
 .fx-btn{height:64px;border-radius:18px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer;white-space:nowrap}
 .fx-btn.fx-primary{background:radial-gradient(120% 200% at 0% 0%,rgba(247,37,75,.65),transparent 62%),#14121B;border-color:rgba(247,37,75,.7);box-shadow:0 0 24px -6px rgba(247,37,75,.8)}
 @media (orientation:landscape) and (max-height:560px){
@@ -1700,6 +1705,7 @@ html{overflow-x:hidden; max-width:100%;} body{overflow-x:clip; max-width:100%;}
   .fx-num.long{font-size:min(19vh,14vw)}
   .fx-cap{display:none}
   .fx-acts{grid-row:2;grid-template-columns:1fr;align-content:center}
+  .fx-ask{grid-row:2;grid-column:2;align-content:center;gap:8px}
 }
 
 /* Descanso: barra más grande y para tocar (22-dic) */

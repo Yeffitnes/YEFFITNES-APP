@@ -12,6 +12,7 @@ import { useBackgroundUpload } from "@/lib/upload-manager";
 import { MAX_COACH_VIDEO_MB, MAX_COACH_VIDEO_SECONDS, videoDuration } from "@/lib/upload-video";
 import { BunnyModal } from "@/components/ui/BunnyModal";
 import { notifyFeedback, useAdviceDecisions, useClientLogs, useReviewWorkout, useTrainingPlans, type ClientLog } from "@/lib/queries";
+import { durText } from "@/lib/duration";
 import { AdviceEditor } from "./AdviceEditor";
 import { rangeText, workoutAdvice } from "@/lib/progression";
 import { Skeleton } from "@/components/ui/Modal";
@@ -102,7 +103,7 @@ export function Detail({ l, clientId, onSaved }: { l: ClientLog; clientId: strin
       {Array.from(byEx.entries()).map(([ex, ss]) => { const sw = l.swaps?.find((x) => ss.some((y) => y.itemId === x.itemId)); return (
         <div key={ex}>
           <div className="ex-row-static"><span className="ex-dot" /><span style={{ fontSize: 13, flex: 1, fontWeight: 600 }}>{ex}{sw && <span className="swap-tag" title="El cliente lo cambió por un sustituto que aprobaste"><Icon name="swap" size={11} />en lugar de {sw.from}</span>}</span>
-            <span style={{ fontSize: 12.5, color: "var(--text-dim)" }}>{ss.sort((a, b) => a.n - b.n).map((s) => (s.seconds != null ? `${s.seconds} s` : `${s.reps ?? "–"}${s.weight != null ? `×${s.weight} kg` : ""}`)).join(" · ")}</span></div>
+            <span style={{ fontSize: 12.5, color: "var(--text-dim)" }}>{ss.sort((a, b) => a.n - b.n).map((s) => (s.seconds != null ? durText(s.seconds) : `${s.reps ?? "–"}${s.weight != null ? `×${s.weight} kg` : ""}`)).join(" · ")}</span></div>
           {!sw && <WeightAdvice clientId={clientId} logId={l.id} sets={ss} effort={l.effort} />}
         </div>); })}
       {l.swaps?.filter((x) => !l.sets.some((y) => y.itemId === x.itemId)).map((x) => <p key={x.itemId} className="swap-note"><Icon name="swap" size={12} />Cambió {x.from} por {x.to} (aún sin series).</p>)}

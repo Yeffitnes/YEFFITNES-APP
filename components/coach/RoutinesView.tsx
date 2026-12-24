@@ -33,7 +33,13 @@ export function RoutineModal({ r, exercises, noExercises, onClose, onSaved, init
   const [items, setItems] = useState<Item[]>(r?.items.map((i) => ({ exercise_id: i.exerciseId, sets: i.sets, reps: i.reps, rest_seconds: i.rest, superset_next: !!i.superset, work_seconds: i.seconds ?? null })) ?? initial?.items ?? []);
   const [err, setErr] = useState(""), [confirm, setConfirm] = useState(false), [video, setVideo] = useState(() => initVideoSrc(r?.video, !!r?.videoId));
   const submit = () => {
-    const ok = items.filter((i) => i.exercise_id && i.sets > 0 && i.reps.trim() && (i.work_seconds == null || i.work_seconds >= 5)).map((i, k, a) => (k === a.length - 1 ? { ...i, superset_next: false } : i));
+    // Las filas incompletas no se guardan. Si una cerraba una biserie, la de arriba se suelta (24-dic): si no, quedaría unida a otro ejercicio.
+    const ok: Item[] = [];
+    for (const i of items) {
+      if (i.exercise_id && i.sets > 0 && i.reps.trim() && (i.work_seconds == null || i.work_seconds >= 5)) ok.push({ ...i });
+      else if (!i.superset_next && ok.length) ok[ok.length - 1].superset_next = false;
+    }
+    if (ok.length) ok[ok.length - 1].superset_next = false;
     if (!name.trim() || !ok.length) return setErr("Escribe un nombre y agrega al menos un ejercicio completo.");
     const v = readVideoSrc(video, !!r?.videoId); if (v.error) return setErr(v.error);
     setErr(""); save.mutate({ id: r?.id, name: name.trim(), category: cat.trim(), minutes: Number(min) > 0 ? Number(min) : null, video: v.videoRef, file: v.file, keepUploaded: v.keepUploaded, hadUploaded: !!r?.videoId, items: ok }, { onSuccess: (id) => { onClose(); if (id && onSaved) onSaved(id); } });

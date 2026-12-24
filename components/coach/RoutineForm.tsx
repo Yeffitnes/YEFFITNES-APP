@@ -1,4 +1,5 @@
 "use client";
+import { useRef } from "react";
 import { MUSCLES, muscleOf } from "@/lib/exmeta";
 import { SsIcon, ssName } from "@/components/Superset";
 import { DurationInput } from "./DurationInput";
@@ -17,6 +18,13 @@ const blank = (): Item => ({ exercise_id: "", sets: 3, reps: "15-20", rest_secon
 // Antes, en el celular los cuatro campos se amontonaban sin etiqueta y se veía desordenado.
 export function RoutineForm({ exercises, items, onChange }: { exercises: Ex[]; items: Item[]; onChange: (i: Item[]) => void }) {
   const rows = items.length ? items : [blank()];
+  // Al cambiar entre Repeticiones y Tiempo se recuerda lo que había (24-dic), por si fue un toque por error.
+  const was = useRef(new Map<string, { reps?: string; secs?: number }>());
+  const swapMode = (i: number, timed: boolean) => {
+    const it = rows[i], k = it.exercise_id || `#${i}`, m = was.current.get(k) ?? {};
+    was.current.set(k, timed ? { ...m, reps: it.reps } : { ...m, secs: it.work_seconds ?? undefined });
+    const s = m.secs ?? 30; set(i, timed ? { work_seconds: s, reps: durText(s) } : { work_seconds: null, reps: m.reps ?? "15-20" });
+  };
   // Al elegir un ejercicio, la fila toma lo sugerido en el catálogo (series, repeticiones o tiempo, 0069), solo si el coach aún no
   // cambió los valores (siguen siendo los del estándar o los sugeridos del ejercicio anterior).
   const defaults = (ex?: Ex): Partial<Item> => ex?.suggSeconds ? { sets: ex.suggSets ?? 3, work_seconds: ex.suggSeconds, reps: durText(ex.suggSeconds) } : { sets: ex?.suggSets ?? 3, work_seconds: null, reps: ex?.suggReps ?? "15-20" };
@@ -54,7 +62,7 @@ export function RoutineForm({ exercises, items, onChange }: { exercises: Ex[]; i
               <button type="button" aria-label={`Quitar el ejercicio ${i + 1}`} disabled={rows.length === 1} onClick={() => remove(i)} title="Quitar de la rutina">×</button>
             </div>
           </div>
-          <CountMode n={i + 1} timed={it.work_seconds != null} onChange={(t) => set(i, t ? { work_seconds: 30, reps: durText(30) } : { work_seconds: null, reps: "15-20" })} />
+          <CountMode n={i + 1} timed={it.work_seconds != null} onChange={(t) => swapMode(i, t)} />
           <div className="rf-grid rf-grid3">
             <label>Series<input aria-label={`Series del ejercicio ${i + 1}`} type="number" inputMode="numeric" min={1} max={20} value={it.sets} onChange={(e) => set(i, { sets: Number(e.target.value) })} /></label>
             {it.work_seconds != null

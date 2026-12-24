@@ -50,17 +50,18 @@ export function RestTimer({ rest, onChange }: { rest: Rest | null; onChange: (r:
   const [now, setNow] = useState(() => Date.now()), [done, setDone] = useState(false), fired = useRef<number | null>(null), [dock, setDock] = useState(view === "big");
   const active = !!rest;
   useEffect(() => { if (active) setDock(view === "big"); }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (!rest) return; setDone(false); setNow(Date.now()); const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, [rest]);
+  useEffect(() => { setDone(false); if (!rest) return; setNow(Date.now()); const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, [rest]);
   // Mientras se ve, la página gana espacio abajo para que no tape lo último (p. ej. "Terminar entrenamiento").
   useEffect(() => { if (!rest) return; const c = dock ? "has-rest-dock" : "has-rest"; document.body.classList.add(c); return () => document.body.classList.remove(c); }, [rest, dock]);
   useWakeLock(active && dock);
-  const left = rest ? Math.ceil((rest.end - now) / 1000) : 0;
+  const left = rest ? Math.min(rest.total, Math.ceil((rest.end - now) / 1000)) : 0;   // tope: al abrir, "now" puede ir atrasado (salía 1:01)
   useEffect(() => {
     if (!rest || left > 0 || fired.current === rest.end) return;
     fired.current = rest.end; setDone(true); beep();
     try { navigator.vibrate?.([220, 120, 220]); } catch { /* sin vibración */ }
-    const t = setTimeout(() => onChange(null), 3500); return () => clearTimeout(t);
-  }, [left, rest, onChange]);
+  }, [left, rest]);
+  // Terminado: se cierra solo. Va aparte (24-dic): junto al aviso, el reloj que sigue corriendo cancelaba el cierre y "¡Listo!" se quedaba.
+  useEffect(() => { if (!done) return; const t = setTimeout(() => onChange(null), 3500); return () => clearTimeout(t); }, [done, onChange]);
   if (!rest) return null;
   const pct = Math.min(100, Math.max(0, ((rest.total - Math.max(0, left)) / rest.total) * 100));
   const add = (sec: number) => onChange({ ...rest, end: Math.max(Date.now() + 1000, rest.end + sec * 1000), total: Math.max(1, rest.total + sec) });
