@@ -75,6 +75,7 @@ Quien cambie claves, dominios, variables o tareas programadas debe **actualizar 
 - [ ] **`0066_cambiar_plan_cliente.sql`** (18-dic): cancelar o asignar el plan de un cliente pasa por `set_client_plan`, que confirma o falla (antes podía decir "Plan actualizado" sin guardar). Sin ella, la app escribe directo y avisa si no se guardó. Confirmar: `select to_regprocedure('public.set_client_plan(uuid,uuid)') is not null;` → `true`.
 - [ ] **`0067_biseries.sql`** (18-dic): biseries en rutinas y planes (columna `superset_next`, y `save_routine`, `assign_day`, `copy_plan_week` y `portal_boot` la guardan, copian y envían). Sin ella, las rutinas se ven como antes y "Unir con el de abajo" no se guarda (en la ficha avisa que falta esta actualización; en el editor de rutina se guarda la rutina sin la biserie). Compatible con `main`.
 - [ ] **`0068_ejercicios_por_tiempo.sql`** (22-dic): ejercicios por tiempo (`work_seconds`, `set_logs.seconds`, `log_set` con `p_seconds`; recrea `save_routine`, `assign_day`, `copy_plan_week` y `portal_boot`). Correr después de la 0067. Sin ella todo se ve como antes y pasar un ejercicio a tiempo no se guarda. Compatible con `main`.
+- [ ] **`0069_ejercicio_por_tiempo_sugerido.sql`** (23-dic): `exercises.sugg_seconds` (crear un ejercicio por tiempo desde el catálogo). Una sola columna. Compatible con `main`.
 
 ## 4. Bunny Stream
 - [ ] Crear cuenta y biblioteca; poner las variables en Netlify (y Vercel).

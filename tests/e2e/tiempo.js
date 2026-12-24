@@ -10,9 +10,28 @@ const over = (p) => p.evaluate(() => document.documentElement.scrollWidth - inne
   const CA = sql(`select id from clients where profile_id='00000000-0000-0000-0000-00000000000a'`);
   const day = sql(`select d.id from plan_days d join training_plans t on t.id=d.plan_id where t.client_id='${CA}' and t.status='active' and d.weekday=extract(isodow from (now() at time zone 'America/Bogota'))::int and (select count(*) from plan_items i where i.plan_day_id=d.id)>=2 order by d.week limit 1`);
   const plan = sql(`select name from training_plans where client_id='${CA}' and status='active' limit 1`);
-  sql(`delete from routine_templates where name='Core por tiempo'`); sql(`delete from workout_logs where client_id='${CA}' and log_date=(now() at time zone 'America/Bogota')::date`);
+  sql(`delete from routine_templates where name in ('Core por tiempo','Core plancha')`); sql(`delete from exercises where name='Plancha de prueba'`); sql(`delete from workout_logs where client_id='${CA}' and log_date=(now() at time zone 'America/Bogota')::date`);
   const ex = sql(`select name from exercises where active order by name limit 1`);
   const j = await (await ctxFor(b, "jeff", true)).newPage(); watch(j, "jeff", errs);
+
+  await step("Catálogo (0069): al crear el ejercicio se elige 'Tiempo' y en una rutina sale solo por tiempo", async () => {
+    await j.goto(`${U}/coach/catalogo/ejercicios`, { waitUntil: "networkidle" }); await j.waitForTimeout(800);
+    await j.getByRole("button", { name: "Nuevo ejercicio" }).first().click(); const m = j.locator(".modal-box"); await m.waitFor();
+    await m.getByPlaceholder("Ej. Press banca").fill("Plancha de prueba");
+    await m.getByRole("radio", { name: /Tiempo/ }).click();
+    await m.getByLabel("Segundos por serie").fill("45");
+    if (await m.getByPlaceholder("Ej. 8-12").count()) throw new Error("sigue el campo de repeticiones");
+    await m.screenshot({ path: `${S}/tiempo_crear_ejercicio.png` });
+    await m.getByRole("button", { name: "Guardar", exact: true }).click(); await m.waitFor({ state: "detached", timeout: 6000 });
+    const v = sql(`select sugg_seconds||'|'||sugg_reps from exercises where name='Plancha de prueba'`); if (v !== "45|45 s") throw new Error(`guardó ${v}`);
+    await j.locator(".ex-card", { hasText: "Plancha de prueba" }).locator(".ex-tag.time").waitFor({ timeout: 3000 });
+    await j.goto(`${U}/coach/catalogo/rutinas`, { waitUntil: "networkidle" }); await j.waitForTimeout(800);
+    await j.getByRole("button", { name: "Nueva rutina" }).first().click(); await j.locator(".modal-box").waitFor();
+    await j.getByLabel("Nombre", { exact: true }).fill("Core plancha");
+    await j.getByLabel("Ejercicio 1", { exact: true }).selectOption({ label: "Plancha de prueba" });
+    const sec = await j.getByLabel("Segundos por serie del ejercicio 1").inputValue(); if (sec !== "45") throw new Error(`la fila no salió por tiempo: ${sec}`);
+    await j.getByRole("button", { name: "Cancelar" }).click(); return v;
+  });
 
   await step("Rutina: 'Se cuenta por Tiempo' cambia repeticiones por segundos y se guarda", async () => {
     await j.goto(`${U}/coach/catalogo/rutinas`, { waitUntil: "networkidle" }); await j.waitForTimeout(800);
@@ -123,6 +142,7 @@ const over = (p) => p.evaluate(() => document.documentElement.scrollWidth - inne
     const h = c.locator(".pgh"); await h.waitFor();
     if ((await h.locator(".pgh-name").innerText()).trim() !== plan) throw new Error("sin el nombre del programa");
     const fs = await h.locator(".pgh-name").evaluate((e) => parseFloat(getComputedStyle(e).fontSize)); if (fs < 28) throw new Error(`nombre del programa pequeño: ${fs}px`);
+    const sh = await h.locator(".pgh-stats").evaluate((e) => e.getBoundingClientRect().height); if (sh > 48) throw new Error(`los datos del programa ocupan ${sh}px de alto`);
     const tiles = await h.locator(".pgh-day.train").count(); if (tiles < 1) throw new Error("la semana no marca días de entreno");
     const cut = await c.evaluate(() => [...document.querySelectorAll(".dtl-name,.wk-name,.pgh-name")].filter((e) => e.scrollWidth > e.clientWidth + 1).length);
     if (cut) throw new Error(`${cut} nombres cortados`);

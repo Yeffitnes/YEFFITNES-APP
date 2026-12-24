@@ -12,7 +12,7 @@ import { loadLogs, loadTrainingPlans, localDate, missingColumn, missingTable } f
 
 export type Plan = { id: string; name: string; features: string[] };
 export type ClientRow = { id: string; name: string; planId: string | null; plan: string | null; status: "pending" | "active" | "paused"; createdAt: string; objective: string | null; objectiveAt: string | null; accessRequestedAt?: string | null; objectiveVideo?: boolean; objectiveVideoId?: string | null; planSince?: string | null; heightCm?: number | null; startWeight?: number | null };
-export type Ex = { id: string; name: string; category: string; muscle: string | null; equipment: string | null; difficulty: number; instructions: string | null; videoRef: string | null; used: number; image?: string | null; suggSets?: number | null; suggReps?: string | null; alts?: string[] };
+export type Ex = { id: string; name: string; category: string; muscle: string | null; equipment: string | null; difficulty: number; instructions: string | null; videoRef: string | null; used: number; image?: string | null; suggSets?: number | null; suggReps?: string | null; suggSeconds?: number | null; alts?: string[] };
 // superset (0067): este ejercicio va en biserie con el siguiente.
 // seconds (0068): ejercicio por tiempo, segundos por serie.
 export type RoutineItem = { exerciseId: string; name: string; hasVideo: boolean; sets: number; reps: string; rest: number | null; image?: string | null; muscle?: string | null; superset?: boolean; seconds?: number | null };
@@ -20,7 +20,7 @@ export type RoutineItem = { exerciseId: string; name: string; hasVideo: boolean;
 export type Routine = { id: string; name: string; category: string | null; minutes: number | null; video: string | null; videoId?: string | null; poster?: string | null; items: RoutineItem[] };
 
 type ClientRaw = { id: string; status: string; plan_id: string | null; created_at: string; objective: string | null; objective_at: string | null; access_requested_at?: string | null; objective_video_id?: string | null; plan_since?: string | null; height_cm?: number | null; start_weight_kg?: number | null; plans: unknown; profiles: unknown };
-type ExRaw = { id: string; name: string; category: string; muscle_group: string | null; equipment: string | null; difficulty: number; instructions: string | null; video_ref: string | null; image?: string | null; sugg_sets?: number | null; sugg_reps?: string | null; template_items: unknown; exercise_alternatives?: { alt_exercise_id: string; position: number }[] };
+type ExRaw = { id: string; name: string; category: string; muscle_group: string | null; equipment: string | null; difficulty: number; instructions: string | null; video_ref: string | null; image?: string | null; sugg_sets?: number | null; sugg_reps?: string | null; sugg_seconds?: number | null; template_items: unknown; exercise_alternatives?: { alt_exercise_id: string; position: number }[] };
 type RoutineRaw = { id: string; name: string; category: string | null; est_minutes: number | null; video_ref: string | null; video_id?: string | null; video_poster?: string | null; template_items: unknown };
 export const fetchPlans = async (): Promise<Plan[]> => {
   const { data, error } = await db().from("plans").select("id,name,features").eq("active", true).order("name");
@@ -33,11 +33,12 @@ export const fetchClients = async (): Promise<ClientRow[]> => {
 };
 export const fetchExercises = async (): Promise<Ex[]> => {
   // Con los sustitutos aprobados (0044); si la base aún no la tiene, se lee como antes.
-  const q = (extra: string) => db().from("exercises").select(`id,name,category,muscle_group,equipment,difficulty,instructions,video_ref,image,sugg_sets,sugg_reps,template_items(count)${extra}`).eq("active", true).order("name");
-  let { data, error } = await q(",exercise_alternatives!exercise_alternatives_exercise_id_fkey(alt_exercise_id,position)");
+  const q = (extra: string, sec = "") => db().from("exercises").select(`id,name,category,muscle_group,equipment,difficulty,instructions,video_ref,image,sugg_sets,sugg_reps${sec},template_items(count)${extra}`).eq("active", true).order("name");
+  let { data, error } = await q(",exercise_alternatives!exercise_alternatives_exercise_id_fkey(alt_exercise_id,position)", ",sugg_seconds");
+  if (error && missingColumn(error)) ({ data, error } = await q(",exercise_alternatives!exercise_alternatives_exercise_id_fkey(alt_exercise_id,position)"));   // base sin la 0069
   if (error && missingTable(error)) ({ data, error } = await q(""));
   if (error) throw error;
-  return (data as unknown as ExRaw[]).map((e) => ({ id: e.id, name: e.name, category: e.category, muscle: e.muscle_group, equipment: e.equipment, difficulty: e.difficulty, instructions: e.instructions, videoRef: e.video_ref, image: e.image ?? null, suggSets: e.sugg_sets ?? null, suggReps: e.sugg_reps ?? null, used: (e.template_items as unknown as { count: number }[])?.[0]?.count ?? 0,
+  return (data as unknown as ExRaw[]).map((e) => ({ id: e.id, name: e.name, category: e.category, muscle: e.muscle_group, equipment: e.equipment, difficulty: e.difficulty, instructions: e.instructions, videoRef: e.video_ref, image: e.image ?? null, suggSets: e.sugg_sets ?? null, suggReps: e.sugg_reps ?? null, suggSeconds: e.sugg_seconds ?? null, used: (e.template_items as unknown as { count: number }[])?.[0]?.count ?? 0,
     alts: e.exercise_alternatives ? [...e.exercise_alternatives].sort((a, b) => a.position - b.position).map((a) => a.alt_exercise_id) : undefined }));
 };
 export const fetchRoutines = async (): Promise<Routine[]> => {
@@ -90,7 +91,7 @@ export function useSetPlan() {
 
 // file (0057): vídeo elegido en el celular; se sube en segundo plano al guardar y, al terminar, reemplaza al vídeo anterior.
 // keepUploaded: dejar el vídeo subido que ya tenía (no tocar video_ref).
-export type ExerciseInput = { id?: string; name: string; category: string; muscle: string; equipment: string; difficulty: number; instructions: string; videoRef: string | null; image?: string | null; suggSets?: number | null; suggReps?: string | null; alts?: string[]; file?: File | null; keepUploaded?: boolean };
+export type ExerciseInput = { id?: string; name: string; category: string; muscle: string; equipment: string; difficulty: number; instructions: string; videoRef: string | null; image?: string | null; suggSets?: number | null; suggReps?: string | null; suggSeconds?: number | null; alts?: string[]; file?: File | null; keepUploaded?: boolean };
 // 10-dic (pedido de Cristian): eliminar de verdad (antes solo se archivaba). 0065: lo quita de rutinas y planes y lo borra.
 export const useExerciseUsage = (id: string | null) => useQuery({ queryKey: ["ex-usage", id], enabled: !!id, staleTime: 0, queryFn: async () => {
   const { data, error } = await db().rpc("exercise_usage", { p_ex: id }); if (error) throw error;
@@ -120,6 +121,7 @@ export function useSaveExercise(workspaceId: string) {
   return useMutation({
     mutationFn: async (x: ExerciseInput) => {
       const row: Record<string, unknown> = { name: x.name, category: x.category, muscle_group: x.muscle || null, equipment: x.equipment || null, difficulty: x.difficulty, instructions: x.instructions || null, image: x.image ?? null, sugg_sets: x.suggSets ?? null, sugg_reps: x.suggReps?.trim() || null };
+      if (x.suggSeconds !== undefined) row.sugg_seconds = x.suggSeconds;   // 0069: solo si es por tiempo o se quitó (así sin la 0069 lo demás se guarda)
       if (!x.file && !x.keepUploaded) { row.video_provider = x.videoRef ? "youtube" : null; row.video_ref = x.videoRef; }
       const { data, error } = x.id ? await db().from("exercises").update(row).eq("id", x.id).select("id").single() : await db().from("exercises").insert({ ...row, workspace_id: workspaceId }).select("id").single();
       if (error) throw error;
@@ -132,7 +134,7 @@ export function useSaveExercise(workspaceId: string) {
       } });
     },
     onSuccess: (_d, x) => { toast(x.file ? "Ejercicio guardado. El vídeo se está subiendo; queda puesto al terminar." : "Ejercicio guardado"); qc.invalidateQueries({ queryKey: KEYS.exercises }); qc.invalidateQueries({ queryKey: KEYS.routines }); },
-    onError: () => toast("No pudimos guardar el ejercicio. Revisa tu conexión e inténtalo de nuevo.", true),
+    onError: (e) => toast(missingColumn(e as { code?: string; message?: string }) || (e as { code?: string }).code === "PGRST204" ? "Los ejercicios por tiempo todavía no están activos en la base de datos (falta la actualización 0069)." : "No pudimos guardar el ejercicio. Revisa tu conexión e inténtalo de nuevo.", true),
   });
 }
 export function useArchive(table: "exercises" | "routine_templates") {

@@ -27,7 +27,7 @@ export function RoutinesView() {
 }
 // 22-nov: también se abre desde la ficha de un cliente ("Crear rutina nueva" en un día, o "Guardar como rutina" con los ajustes
 // de ese día): onSaved recibe el id para asignarla enseguida; initial rellena nombre y ejercicios. Siempre queda en Rutinas.
-export function RoutineModal({ r, exercises, noExercises, onClose, onSaved, initial, sub }: { r: Routine | null; exercises: { id: string; name: string; muscle?: string | null; suggSets?: number | null; suggReps?: string | null }[]; noExercises: boolean; onClose: () => void; onSaved?: (id: string) => void; initial?: { name: string; minutes?: number | null; items: Item[] }; sub?: string }) {
+export function RoutineModal({ r, exercises, noExercises, onClose, onSaved, initial, sub }: { r: Routine | null; exercises: { id: string; name: string; muscle?: string | null; suggSets?: number | null; suggReps?: string | null; suggSeconds?: number | null }[]; noExercises: boolean; onClose: () => void; onSaved?: (id: string) => void; initial?: { name: string; minutes?: number | null; items: Item[] }; sub?: string }) {
   const save = useSaveRoutine(), archive = useArchive("routine_templates");
   const [name, setName] = useState(r?.name ?? initial?.name ?? ""), [cat, setCat] = useState(r?.category ?? ""), [min, setMin] = useState(r?.minutes ? String(r.minutes) : initial?.minutes ? String(initial.minutes) : "");
   const [items, setItems] = useState<Item[]>(r?.items.map((i) => ({ exercise_id: i.exerciseId, sets: i.sets, reps: i.reps, rest_seconds: i.rest, superset_next: !!i.superset, work_seconds: i.seconds ?? null })) ?? initial?.items ?? []);

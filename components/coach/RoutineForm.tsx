@@ -1,7 +1,7 @@
 "use client";
 import { MUSCLES, muscleOf } from "@/lib/exmeta";
 import { SsIcon, ssName } from "@/components/Superset";
-type Ex = { id: string; name: string; muscle?: string | null; suggSets?: number | null; suggReps?: string | null };
+type Ex = { id: string; name: string; muscle?: string | null; suggSets?: number | null; suggReps?: string | null; suggSeconds?: number | null };
 // Al armar una rutina los ejercicios salen agrupados por músculo (28-oct), en el orden estándar.
 function groups(exercises: Ex[]) {
   const m = new Map<string, Ex[]>(); exercises.forEach((e) => { const k = muscleOf(e.muscle) ?? "Sin músculo"; m.set(k, [...(m.get(k) ?? []), e]); });
@@ -15,6 +15,15 @@ const blank = (): Item => ({ exercise_id: "", sets: 3, reps: "15-20", rest_secon
 // Antes, en el celular los cuatro campos se amontonaban sin etiqueta y se veía desordenado.
 export function RoutineForm({ exercises, items, onChange }: { exercises: Ex[]; items: Item[]; onChange: (i: Item[]) => void }) {
   const rows = items.length ? items : [blank()];
+  // Al elegir un ejercicio, la fila toma lo sugerido en el catálogo (series, repeticiones o tiempo, 0069), solo si el coach aún no
+  // cambió los valores (siguen siendo los del estándar o los sugeridos del ejercicio anterior).
+  const defaults = (ex?: Ex): Partial<Item> => ex?.suggSeconds ? { sets: ex.suggSets ?? 3, work_seconds: ex.suggSeconds, reps: `${ex.suggSeconds} s` } : { sets: ex?.suggSets ?? 3, work_seconds: null, reps: ex?.suggReps ?? "15-20" };
+  const pick = (it: Item, id: string): Partial<Item> => {
+    const was = defaults(exercises.find((x) => x.id === it.exercise_id)), std = defaults();
+    const same = (d: Partial<Item>) => it.sets === d.sets && it.reps === d.reps && (it.work_seconds ?? null) === (d.work_seconds ?? null);
+    const ex = exercises.find((x) => x.id === id);
+    return { exercise_id: id, ...(ex && (same(was) || same(std)) ? defaults(ex) : {}) };
+  };
   // Biseries (0067): "superset_next" une un ejercicio con el de abajo. El último nunca queda unido.
   const out = (n: Item[]) => onChange(n.map((it, k) => (k === n.length - 1 && it.superset_next ? { ...it, superset_next: false } : it)));
   const set = (i: number, p: Partial<Item>) => out(rows.map((it, k) => (k === i ? { ...it, ...p } : it)));
@@ -33,7 +42,7 @@ export function RoutineForm({ exercises, items, onChange }: { exercises: Ex[]; i
           {inGroup(i) && !rows[i - 1]?.superset_next && <div className="rf-ss-tag"><span className="bis-tag"><SsIcon />{ssName(groupSize(i))}</span><small>Se alternan, una serie de cada uno; el descanso va al final de la ronda.</small></div>}
           <div className="rf-top">
             <span className="rf-num">{i + 1}</span>
-            <select aria-label={`Ejercicio ${i + 1}`} value={it.exercise_id} onChange={(e) => { const ex = exercises.find((x) => x.id === e.target.value), untouched = it.sets === 3 && it.reps === "15-20"; set(i, { exercise_id: e.target.value, ...(ex && untouched ? { sets: ex.suggSets ?? 3, reps: ex.suggReps ?? "15-20" } : {}) }); }}>
+            <select aria-label={`Ejercicio ${i + 1}`} value={it.exercise_id} onChange={(e) => set(i, pick(it, e.target.value))}>
               <option value="">Elige un ejercicio…</option>{groups(exercises).map(([g, list]) => <optgroup key={g} label={g}>{list.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</optgroup>)}
             </select>
           </div>

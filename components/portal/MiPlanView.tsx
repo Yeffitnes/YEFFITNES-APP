@@ -154,11 +154,12 @@ function ProgramHero({ plan, byDay, sel, wd, onSel, done }: { plan: TrainingPlan
       <div className="pgh-eyebrow"><span className="pgh-pulse" />Tu programa</div>
       <h2 className="pgh-name">{plan.name}</h2>
       <p className="pgh-sub">{sub}</p>
-      <div className="pgh-stats">
-        <div><b>{plan.days.length}</b><span>{plan.days.length === 1 ? "día" : "días"} por semana</span></div>
-        <div><b>{exercises}</b><span>ejercicios por semana</span></div>
-        {minutes > 0 && <div><b>{minutes}<small>min</small></b><span>por semana</span></div>}
-      </div>
+      {/* 23-dic: en una sola línea ("5 días · 34 ejercicios · 390 min"), con "Por semana" una vez: la tarjeta queda más baja. */}
+      <p className="pgh-stats">
+        <span><b>{plan.days.length}</b> {plan.days.length === 1 ? "día" : "días"}</span><i aria-hidden="true">·</i>
+        <span><b>{exercises}</b> ejercicios</span>{minutes > 0 && <><i aria-hidden="true">·</i><span><b>{minutes}</b> min</span></>}
+        <em>por semana</em>
+      </p>
       <div className="pgh-week" role="tablist" aria-label="Días de la semana">
         {DAY_SHORT.map((l, i) => { const d = byDay.get(i + 1), n = d ? dayIndex(plan.days, i + 1).index : 0, trained = done.has(dates[i]);
           return (
