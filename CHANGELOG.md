@@ -1,4 +1,11 @@
 # CHANGELOG
+## 2026-12-23 (noche, 2) - Mi plan: la tarjeta del programa igual a la del coach y el día sin la banda grande
+Pedido de Yeff (por Cristian): le gusta la tarjeta "Plan de entrenamiento" de su panel y la quiere igual en el cliente; en Mi plan sobra la banda grande del día (la de "Hoy"), que ocupa espacio y aleja los ejercicios. En Hoy la banda se queda.
+- **Tarjeta del programa (Mi plan):** ahora es la misma del panel del coach: "PLAN DE ENTRENAMIENTO", el nombre, "Desde el 24 dic · semana 1 de 4 en curso" (o "la misma semana se repite") y los cuatro datos en cuadros: días de entreno, ejercicios por semana, minutos por semana (95′) y semanas (2 × 2 en celular), con los mismos colores y tamaños (`.pgh-*` copia de `.tp-hero` de `coach.css`). Debajo sigue la semana para elegir el día. Reemplaza la línea única del cambio anterior.
+- **Día en Mi plan:** en vez de la banda oscura (`DayTitle`), una cabecera sencilla de dos líneas (`.dmini`): "DÍA 1 DE 2 · MIÉRCOLES · HOY", el nombre del día y "2 ejercicios · 50 min · Tren inferior"; los ejercicios quedan más arriba. En Hoy no cambia.
+- Pruebas: `tests/e2e/tiempo.js` (la tarjeta dice "Plan de entrenamiento" y tiene los 4 datos; Mi plan sin la banda; cabecera del día baja). `plan_weeks.js` busca "semana N de 3" sin importar mayúsculas.
+Revertir: `git revert` de este commit.
+
 ## 2026-12-23 (noche) - Ejercicio por tiempo desde el catálogo (0069) y datos del programa en una línea
 Pedido de Cristian: al crear un ejercicio (p. ej. plancha) Yeff no encontraba cómo ponerlo por tiempo; y en Mi plan los datos del programa ("días por semana", "ejercicios por semana", "por semana") hacían la tarjeta muy alta.
 - **Catálogo** (migración **0069**, `exercises.sugg_seconds`): "Nuevo/Editar ejercicio" tiene "Cómo se cuenta: Repeticiones | Tiempo". Por tiempo pide "Series sugeridas" y "Tiempo por serie (s)" (en vez de repeticiones) y el ejercicio sale en el catálogo con la etiqueta "Por tiempo · 45 s". Al ponerlo en una rutina, la fila sale sola en "Tiempo" con esos segundos (si el coach no había cambiado los valores). Se sigue pudiendo cambiar por rutina o por cliente como desde la 0068. Sin la 0069, elegir Tiempo al guardar avisa que falta la actualización; lo demás funciona igual.

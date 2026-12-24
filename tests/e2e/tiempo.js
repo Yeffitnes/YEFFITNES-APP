@@ -137,14 +137,18 @@ const over = (p) => p.evaluate(() => document.documentElement.scrollWidth - inne
     if (await c.locator(".dc-guide").count()) throw new Error("sigue la tarjeta");
   });
 
-  await step("Mi plan: cabecera del programa, semana con número de día y el día con su título completo", async () => {
+  await step("Mi plan: la tarjeta es como 'Plan de entrenamiento' del coach; el día va en una línea (sin la banda de Hoy)", async () => {
     await c.goto(`${U}/inicio/plan`, { waitUntil: "networkidle" }); await c.waitForTimeout(900);
     const h = c.locator(".pgh"); await h.waitFor();
+    if (!/plan de entrenamiento/i.test(await h.locator(".pgh-eyebrow").innerText())) throw new Error("no dice Plan de entrenamiento");
     if ((await h.locator(".pgh-name").innerText()).trim() !== plan) throw new Error("sin el nombre del programa");
-    const fs = await h.locator(".pgh-name").evaluate((e) => parseFloat(getComputedStyle(e).fontSize)); if (fs < 28) throw new Error(`nombre del programa pequeño: ${fs}px`);
-    const sh = await h.locator(".pgh-stats").evaluate((e) => e.getBoundingClientRect().height); if (sh > 48) throw new Error(`los datos del programa ocupan ${sh}px de alto`);
+    const st = (await h.locator(".pgh-stats").innerText()).replace(/\n/g, " ");
+    if (!/días? de entreno/.test(st) || !/ejercicios por semana/.test(st) || !/minutos por semana/.test(st) || !/semana/.test(st) || (await h.locator(".pgh-stats > div").count()) !== 4) throw new Error(`datos: ${st}`);
+    if (await c.locator(".card-day .dtl").count()) throw new Error("sigue la banda grande del día");
+    await c.locator(".card-day .dmini-name").waitFor();
+    const sh = await c.locator(".card-day .dmini").evaluate((e) => e.getBoundingClientRect().height); if (sh > 110) throw new Error(`cabecera del día alta: ${sh}px`);
     const tiles = await h.locator(".pgh-day.train").count(); if (tiles < 1) throw new Error("la semana no marca días de entreno");
-    const cut = await c.evaluate(() => [...document.querySelectorAll(".dtl-name,.wk-name,.pgh-name")].filter((e) => e.scrollWidth > e.clientWidth + 1).length);
+    const cut = await c.evaluate(() => [...document.querySelectorAll(".dmini-name,.wk-name,.pgh-name")].filter((e) => e.scrollWidth > e.clientWidth + 1).length);
     if (cut) throw new Error(`${cut} nombres cortados`);
     const chip = await c.locator(".card-day .ex-chips", { hasText: "6 s" }).count(); if (!chip) throw new Error("el ejercicio por tiempo no muestra los segundos");
     const o = await over(c); if (o > 1) throw new Error(`desborda ${o}px`);
