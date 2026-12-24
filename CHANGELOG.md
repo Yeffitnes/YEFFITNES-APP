@@ -1,4 +1,9 @@
 # CHANGELOG
+## 2026-12-24 (madrugada) - Mi plan: el nombre del día dentro de la tarjeta negra
+Pedido de Cristian: la cabecera del día en Mi plan (fondo rojo clarito) ocupaba mucho y no le gustó. Ahora el día elegido va en pequeño dentro de la tarjeta "Plan de entrenamiento", debajo de la semana: "JUEVES · DÍA 1 DE 2 · HOY", el nombre del día y "2 ejercicios · 50 min · Tren inferior" (en descanso: "Descanso"). Cambia al tocar otro día. Se quitó la cabecera `.dmini`; la tarjeta del día empieza directo con el vídeo y los ejercicios.
+- Prueba: `tests/e2e/tiempo.js` (el nombre sale en la tarjeta negra, cambia a "Descanso" al tocar un día sin rutina, ya no está `.dmini`).
+Revertir: `git revert` de este commit.
+
 ## 2026-12-24 - Cambio de chat: HANDOFF al día, consulta de migraciones y prueba de login
 - `docs/HANDOFF.md` §8b nuevo bloque (23-dic): migraciones corridas hasta la 0069 (falta la 0070), pedido de Cristian de revisar a fondo lo hecho desde la 0068 con la lista de qué mirar, fallas conocidas y lo no probado en celular. §10 con el mensaje para el chat nuevo.
 - `supabase/revisar_migraciones.sql`: consulta de solo lectura que dice "sí/NO" por migración desde la 0062 (la que Cristian corrió el 23-dic, más la 0070).

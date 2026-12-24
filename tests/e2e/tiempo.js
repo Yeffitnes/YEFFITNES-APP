@@ -153,10 +153,14 @@ const over = (p) => p.evaluate(() => document.documentElement.scrollWidth - inne
     if (/se repite/.test(await h.innerText())) throw new Error("sigue 'la misma semana se repite'");
     const sh2 = await h.locator(".pgh-stats").evaluate((e) => e.getBoundingClientRect().height); if (sh2 > 80) throw new Error(`cuadros altos: ${sh2}px`);
     if (await c.locator(".card-day .dtl").count()) throw new Error("sigue la banda grande del día");
-    await c.locator(".card-day .dmini-name").waitFor();
-    const sh = await c.locator(".card-day .dmini").evaluate((e) => e.getBoundingClientRect().height); if (sh > 110) throw new Error(`cabecera del día alta: ${sh}px`);
+    // 24-dic: el nombre del día va dentro de la tarjeta negra, debajo de la semana, y cambia al elegir otro día
+    const nm = await h.locator(".pgh-sel-name").innerText(); if (!nm.trim() || /Descanso/.test(nm)) throw new Error(`día elegido: ${nm}`);
+    if (await c.locator(".card-day .dmini").count()) throw new Error("sigue la cabecera grande del día");
+    const rest = h.locator(".pgh-day:not(.train)").first(); await rest.click(); await c.waitForTimeout(200);
+    if (!/Descanso/.test(await h.locator(".pgh-sel-name").innerText())) throw new Error("no cambió al tocar un día de descanso");
+    await h.locator(".pgh-day.today").click(); await c.waitForTimeout(200);
     const tiles = await h.locator(".pgh-day.train").count(); if (tiles < 1) throw new Error("la semana no marca días de entreno");
-    const cut = await c.evaluate(() => [...document.querySelectorAll(".dmini-name,.wk-name,.pgh-name")].filter((e) => e.scrollWidth > e.clientWidth + 1).length);
+    const cut = await c.evaluate(() => [...document.querySelectorAll(".pgh-sel-name,.wk-name,.pgh-name")].filter((e) => e.scrollWidth > e.clientWidth + 1).length);
     if (cut) throw new Error(`${cut} nombres cortados`);
     const chip = await c.locator(".card-day .ex-chips", { hasText: "6 s" }).count(); if (!chip) throw new Error("el ejercicio por tiempo no muestra los segundos");
     const o = await over(c); if (o > 1) throw new Error(`desborda ${o}px`);

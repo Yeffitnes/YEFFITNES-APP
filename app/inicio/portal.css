@@ -1772,18 +1772,13 @@ body.has-rest-dock .main{padding-bottom:440px}
 .side-cfg{background:none;border:0;color:rgba(255,255,255,.75);font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:0}
 
 
-/* Mi plan: cabecera del día (23-dic): clara, con el número grande en rojo y una línea de color a la izquierda; sin la banda oscura de Hoy. */
-.dmini{position:relative;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 16px;margin-bottom:10px;border-radius:16px;
-  background:linear-gradient(90deg,rgba(247,37,75,.07),transparent 70%),var(--surface,#F6F6F9);overflow:hidden}
-.dmini::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:linear-gradient(180deg,#ff5a78,var(--neon))}
-.dmini-num{flex:none;font-family:var(--font-mono),monospace;font-size:34px;font-weight:700;letter-spacing:-.05em;line-height:1;color:var(--accent)}
-.dmini-txt{min-width:0;flex:1}
-.dmini-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--font-mono),monospace;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-dim)}
-.dmini-top em{font-style:normal;height:19px;display:inline-flex;align-items:center;padding:0 8px;border-radius:999px;background:var(--ink);color:#fff;letter-spacing:.06em;box-shadow:0 0 0 1px rgba(247,37,75,.55),0 0 10px -2px rgba(247,37,75,.7)}
-.dmini-top em.done{background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--line)}
-.dmini-name{font-family:var(--font-display),sans-serif;font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.15;margin:3px 0 0;overflow-wrap:anywhere}
-.dmini-meta{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:12px;color:var(--text-dim)}
-.dmini-meta span+span::before{content:"·";margin-right:10px;color:var(--line)}
+/* Mi plan: el día elegido dentro de la tarjeta negra (24-dic) */
+.pgh-sel{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
+.pgh-sel-top{display:flex;align-items:center;gap:8px;font-family:var(--font-mono),monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.5)}
+.pgh-sel-top em{font-style:normal;height:18px;display:inline-flex;align-items:center;padding:0 7px;border-radius:999px;border:1px solid rgba(247,37,75,.6);background:rgba(247,37,75,.14);color:#fff;letter-spacing:.06em}
+.pgh-sel-top em.done{border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.08)}
+.pgh-sel-name{font-family:var(--font-display),sans-serif;font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.2;margin-top:4px;color:#fff;overflow-wrap:anywhere}
+.pgh-sel-meta{font-size:12px;color:rgba(255,255,255,.55);margin-top:2px}
 
 /* Tiempo en min o s (23-dic) */
 .fx-num.xl{font-size:min(17vw,12vh,110px)}
