@@ -101,6 +101,9 @@ export function RestTimer({ rest, onChange }: { rest: Rest | null; onChange: (r:
   );
 }
 
+/** Aviso a mitad de una serie larga: dos notas que suben, distinto de la cuenta regresiva y del final. */
+export function chime() { tick(); setTimeout(() => tick(true), 190); }
+
 // ---------- Récord ----------
 export type RecordHit = { exercise: string; weight: number; prev: number; at: number };
 export function RecordPop({ hit, onClose }: { hit: RecordHit | null; onClose: () => void }) {

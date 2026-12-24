@@ -23,6 +23,7 @@ const step = async (name, fn) => { try { const r = await fn(); log("OK  ", name,
   });
   await step("rutina: terminar con esfuerzo 8", async () => {
     await c.getByRole("button", { name: "Esfuerzo 8" }).click(); await c.getByRole("button", { name: "Terminar entrenamiento" }).click(); await c.waitForTimeout(1500);
+    await c.locator(".rcp").getByRole("button", { name: "Listo" }).click();   // 24-dic: resumen al terminar
     if (!(await c.locator(".fold-card").count())) throw new Error("no se plegó"); return "plegada";
   });
   await step("corregir: cabecita del guía y botón 1 vez", async () => {

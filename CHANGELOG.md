@@ -1,4 +1,12 @@
 # CHANGELOG
+## 2026-12-24 (noche) - Retomar el cronómetro, avisos en series largas y resumen al terminar el entrenamiento
+Pedido de Cristian: las tres sugerencias.
+- **Retomar el cronómetro** (`lib/livework.ts`, `ResumeAsk` en `FocusTimer.tsx`, `HoyView.tsx`): si la app se cierra a mitad de una serie por tiempo, al volver a Hoy sigue ahí. Menos de 1 minuto cerrada, o si estaba en pausa: sigue sin preguntar. Más tiempo: "¿Seguiste entrenando?" → "Sí, ya voy en 22:30" (o "Sí, completé la serie"), "No, retomar desde 12:30" (queda en pausa) o "Descartar esta serie". No aparece si es otro día, si la serie ya está guardada o si el entrenamiento ya se terminó. Se guarda solo en ese teléfono.
+- **Avisos en series largas:** sonido, vibración (donde el teléfono la permite) y texto a la mitad (series desde 2 min) y cuando falta 1 minuto (desde 3 min).
+- **Resumen al terminar** (`WorkoutRecap.tsx`): duración, series y ejercicios completos, peso movido (con el de la última vez que hizo ese día), tiempo entrenado y récords. Se vuelve a abrir con "Ver resumen" en la tarjeta plegada. La duración va desde la primera serie (o desde que inició su primer cronómetro) hasta "Terminar", medida en el teléfono; sin dato creíble no se muestra. Yeff no la ve.
+- Pruebas: nueva `tests/e2e/cierre.js` (en `all.sh`); `flows.js` cierra el resumen. No necesita migración.
+Revertir: `git revert` de este commit.
+
 ## 2026-12-24 (tarde) - Cronómetro continuo y final nuevo; un solo camino para las series por tiempo; el nombre del día sobre el vídeo; "Tiempo entrenado"
 Pedido de Cristian, con capturas de su iPhone.
 - **Cronómetro por tiempo** (`FocusTimer.tsx`, `Countdown.tsx` nuevo): el anillo se vacía sin saltos (antes, una vez por segundo), con un punto de luz en la punta y marcas finas; en los últimos 3 s el número late. **Final nuevo:** el chulo (antes salía corrido y encima del texto) se dibuja solo y centrado, "¡Listo!", el total de trabajo y las series, y el botón "Seguir con la rutina" a todo el ancho. Se cierra solo a los 3,6 s. Más aire arriba y fondo oscuro de página mientras está abierto, por la barra de la hora del iPhone. La barra del descanso también avanza sin saltos.
