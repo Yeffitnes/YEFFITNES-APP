@@ -1707,3 +1707,26 @@ html{scroll-behavior:smooth;}
 .dur input{flex:1;min-width:0;border-top-right-radius:0 !important;border-bottom-right-radius:0 !important}
 .dur-unit{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:3px;min-width:44px;padding:0 8px;border:1px solid var(--ink);border-radius:0 10px 10px 0;background:var(--ink);color:#fff;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
 .rf-grid label.span2{grid-column:span 2}
+/* 24-dic: editor de rutina en celular: subir/bajar/quitar arriba y el tiempo con más espacio */
+.rf-top .rf-tools{margin-left:auto}
+.rf-grid.rf-grid3{grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr) minmax(0,1fr)}
+@media (max-width:520px){.rf-top .rf-tools button{width:30px;height:34px}}
+/* 24-dic: agregar/quitar ejercicios en el día de un cliente */
+.tp-item-top{display:flex;align-items:center;gap:8px}
+.tp-item-top b{flex:1;min-width:0}
+.tp-del{flex:none;width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--text-dim);font-size:16px;line-height:1;cursor:pointer}
+.tp-del:hover{border-color:var(--danger,#c81c3d);color:var(--danger,#c81c3d)}
+.tp-del-ask{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-dim)}
+.tp-del-ask button{height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer;color:var(--ink)}
+.tp-del-ask button:first-of-type{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tp-add-btn{width:100%;height:42px;margin-top:4px;border-radius:12px;border:1px dashed var(--line);background:#fff;color:var(--ink);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.tp-add-btn:hover{border-color:var(--ink)}
+.tp-add{display:grid;gap:8px;margin-top:4px;padding:12px;border-radius:14px;border:1px solid rgba(247,37,75,.4);background:#fff;box-shadow:0 10px 24px -20px rgba(247,37,75,.9)}
+.tp-add select{height:42px;border-radius:10px;border:1px solid var(--line);padding:0 10px;font:inherit;font-size:14px;background:#fff;color:var(--text);min-width:0}
+.tp-add-acts{display:flex;gap:8px;justify-content:flex-end}
+.tp-add-b{height:38px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;font-size:13px;font-weight:800;color:var(--ink);cursor:pointer}
+.tp-add-b.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tp-add-b:disabled{opacity:.45;cursor:default}
+.tp-add-note{margin:0;font-size:11.5px;color:var(--text-dim)}
+.tp-item-top{flex-wrap:wrap}
+.tp-del-ask{flex:1 0 100%;justify-content:flex-end;padding-top:2px}

@@ -1,4 +1,11 @@
 # CHANGELOG
+## 2026-12-24 - Agregar y quitar ejercicios en el día de un cliente; editor de rutina más cómodo en el celular
+Pedido de Cristian: (1) en el celular, el campo del tiempo en el editor de rutina quedaba muy angosto y no se entendían las flechas; (2) Yeff quiere agregar o quitar un ejercicio solo para un cliente, en su semana, sin tener que editar el programa.
+- **Editor de rutina:** subir (↑), bajar (↓) y quitar (×) pasaron arriba, al lado del ejercicio (las flechas cambian el orden; ahora tienen texto de ayuda). La fila de abajo queda con Series, Tiempo/Reps y Descanso, y el tiempo tiene más ancho (unos 80 px para el número en un celular).
+- **Día de un cliente (ficha → Entrenamiento):** cada ejercicio tiene × para quitarlo (pregunta "¿Quitar? Sí, quitar / No"; si era el último de una biserie, la biserie se suelta) y al final del día hay "+ Agregar ejercicio a este día": se elige del catálogo y se agrega al final con lo sugerido del ejercicio (series y reps, o tiempo si es por tiempo) y 120 s de descanso. Solo cambia el plan de ese cliente; la rutina del catálogo no cambia. Le llega el aviso de plan actualizado. Al quitar, las series que ya registró quedan en su historial. No necesita migración (la política `pi_coach` de la 0005 ya lo permite).
+- Pruebas: nueva `tests/e2e/dia_cliente.js` (en `all.sh`): agrega, la clienta lo ve en Hoy, lo quita, la rutina del catálogo no cambia, y el campo de tiempo mide más de 70 px en celular.
+Revertir: `git revert` de este commit.
+
 ## 2026-12-24 (madrugada) - Mi plan: el nombre del día dentro de la tarjeta negra
 Pedido de Cristian: la cabecera del día en Mi plan (fondo rojo clarito) ocupaba mucho y no le gustó. Ahora el día elegido va en pequeño dentro de la tarjeta "Plan de entrenamiento", debajo de la semana: "JUEVES · DÍA 1 DE 2 · HOY", el nombre del día y "2 ejercicios · 50 min · Tren inferior" (en descanso: "Descanso"). Cambia al tocar otro día. Se quitó la cabecera `.dmini`; la tarjeta del día empieza directo con el vídeo y los ejercicios.
 - Prueba: `tests/e2e/tiempo.js` (el nombre sale en la tarjeta negra, cambia a "Descanso" al tocar un día sin rutina, ya no está `.dmini`).

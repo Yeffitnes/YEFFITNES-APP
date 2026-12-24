@@ -47,9 +47,15 @@ export function RoutineForm({ exercises, items, onChange }: { exercises: Ex[]; i
             <select aria-label={`Ejercicio ${i + 1}`} value={it.exercise_id} onChange={(e) => set(i, pick(it, e.target.value))}>
               <option value="">Elige un ejercicio…</option>{groups(exercises).map(([g, list]) => <optgroup key={g} label={g}>{list.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</optgroup>)}
             </select>
+            {/* 24-dic: subir/bajar/quitar van arriba, al lado del ejercicio (en el celular le quitaban espacio al tiempo). */}
+            <div className="rf-tools">
+              <button type="button" aria-label={`Subir el ejercicio ${i + 1}`} disabled={i === 0} onClick={() => move(i, -1)} title="Subir (cambia el orden)">↑</button>
+              <button type="button" aria-label={`Bajar el ejercicio ${i + 1}`} disabled={i === rows.length - 1} onClick={() => move(i, 1)} title="Bajar (cambia el orden)">↓</button>
+              <button type="button" aria-label={`Quitar el ejercicio ${i + 1}`} disabled={rows.length === 1} onClick={() => remove(i)} title="Quitar de la rutina">×</button>
+            </div>
           </div>
           <CountMode n={i + 1} timed={it.work_seconds != null} onChange={(t) => set(i, t ? { work_seconds: 30, reps: durText(30) } : { work_seconds: null, reps: "15-20" })} />
-          <div className="rf-grid">
+          <div className="rf-grid rf-grid3">
             <label>Series<input aria-label={`Series del ejercicio ${i + 1}`} type="number" inputMode="numeric" min={1} max={20} value={it.sets} onChange={(e) => set(i, { sets: Number(e.target.value) })} /></label>
             {it.work_seconds != null
               ? <label>Tiempo<DurationInput live label={`Tiempo por serie del ejercicio ${i + 1}`} seconds={it.work_seconds || null} onCommit={(v) => set(i, { work_seconds: v, reps: durText(v) })} /></label>
@@ -57,11 +63,6 @@ export function RoutineForm({ exercises, items, onChange }: { exercises: Ex[]; i
             {it.superset_next
               ? <label>Desc. (s)<input aria-label={`Descanso del ejercicio ${i + 1}: sin descanso, pasa al siguiente de la biserie`} value="0" disabled title="En la biserie se pasa directo al siguiente; el descanso es el del último." /></label>
               : <label>{inGroup(i) ? "Desc. ronda (s)" : "Desc. (s)"}<input aria-label={`Descanso del ejercicio ${i + 1} en segundos`} type="number" inputMode="numeric" min={0} value={it.rest_seconds ?? ""} onChange={(e) => set(i, { rest_seconds: e.target.value === "" ? null : Number(e.target.value) })} /></label>}
-            <div className="rf-tools">
-              <button type="button" aria-label={`Subir el ejercicio ${i + 1}`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
-              <button type="button" aria-label={`Bajar el ejercicio ${i + 1}`} disabled={i === rows.length - 1} onClick={() => move(i, 1)}>↓</button>
-              <button type="button" aria-label={`Quitar el ejercicio ${i + 1}`} disabled={rows.length === 1} onClick={() => remove(i)}>×</button>
-            </div>
           </div>
         </div>
           {i < rows.length - 1 && (

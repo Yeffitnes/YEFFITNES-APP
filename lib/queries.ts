@@ -1,4 +1,5 @@
 "use client";
+import { durText } from "@/lib/duration";
 import { useCallback } from "react";
 import { applyQueue, enqueue, hasQueue, isNetErr, offlineNow, queued, rpcLogSet, useQueueVersion, type Op } from "@/lib/offline";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
@@ -238,6 +239,33 @@ export function useClearDay(clientId: string) {
     onSettled: () => qc.invalidateQueries({ queryKey: key }),
   });
 }
+// 24-dic (pedido de Cristian): Yeff agrega o quita un ejercicio en un día del plan de ESE cliente, sin tocar la rutina del catálogo
+// ni el programa. Lo permite la política pi_coach (0005). Al quitar, las series ya registradas se conservan en el historial
+// (set_logs guarda el nombre y su plan_item_id queda vacío).
+export function useAddPlanItem(clientId: string) {
+  const qc = useQueryClient(), toast = useToast();
+  return useMutation({
+    mutationFn: async (v: { day: PlanDay; exercise: Ex }) => {
+      const { data: me } = await db().from("plan_days").select("workspace_id,client_id").eq("id", v.day.id).single(); if (!me) throw new Error("not_found");
+      const pos = v.day.items.length ? Math.max(...v.day.items.map((i) => i.position ?? 0)) + 1 : 0, sec = v.exercise.suggSeconds ?? null;
+      const row: Record<string, unknown> = { workspace_id: me.workspace_id, client_id: me.client_id, plan_day_id: v.day.id, exercise_id: v.exercise.id, position: pos,
+        sets: v.exercise.suggSets ?? 3, reps: sec ? durText(sec) : v.exercise.suggReps ?? "15-20", rest_seconds: 120 };
+      if (sec) row.work_seconds = sec;
+      const { error } = await db().from("plan_items").insert(row); if (error) throw error;
+    },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["plans-of", clientId] }); notifyPlan(clientId, "training"); toast("Ejercicio agregado solo para este cliente"); },
+    onError: () => toast("No pudimos agregar el ejercicio. Inténtalo de nuevo.", true),
+  });
+}
+export function useRemovePlanItem(clientId: string) {
+  const qc = useQueryClient(), toast = useToast();
+  return useMutation({
+    mutationFn: async (itemId: string) => { const { data, error } = await db().from("plan_items").delete().eq("id", itemId).select("id"); if (error) throw error; if (!data?.length) throw new Error("not_saved"); },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["plans-of", clientId] }); notifyPlan(clientId, "training"); toast("Ejercicio quitado de este día"); },
+    onError: () => toast("No pudimos quitar el ejercicio. Inténtalo de nuevo.", true),
+  });
+}
+
 // 15-nov: Jeff ajusta series, repeticiones, descanso y peso de cada ejercicio en el plan de ESE cliente (no toca el catálogo).
 export type ItemPatch = { sets?: number; reps?: string; rest?: number | null; weight?: number | null; superset?: boolean; seconds?: number | null };   // seconds: por tiempo (0068); superset: biserie con el siguiente (0067)
 export function useSetItem(clientId: string) {

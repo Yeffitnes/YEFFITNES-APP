@@ -5,7 +5,7 @@ import { durText } from "@/lib/duration";
 import { useVideoPick } from "@/components/ui/useVideoPick";
 import { Icon } from "@/components/ui/Icon";
 import { useRef, useState } from "react";
-import { useAssignDay, useClearDay, useCreatePlan, useDeletePlan, useExercises, useRoutines, useSetDayVideo, assignDayVideo, useSetItem, useSetPlanWeeks, useTrainingPlans, type ItemPatch, type PlanDay, type PlanItem } from "@/lib/queries";
+import { useAssignDay, useClearDay, useCreatePlan, useDeletePlan, useExercises, useRoutines, useSetDayVideo, assignDayVideo, useSetItem, useSetPlanWeeks, useTrainingPlans, useAddPlanItem, useRemovePlanItem, type Ex, type ItemPatch, type PlanDay, type PlanItem } from "@/lib/queries";
 import { ExPic } from "@/components/ExPic";
 import { SsGroup, SsIcon, SsLetter, ssBlocks } from "@/components/Superset";
 import { BunnyModal } from "@/components/ui/BunnyModal";
@@ -125,7 +125,7 @@ export function TrainingTab({ clientId, clientName }: { clientId: string; client
                 <button type="button" className="tp-dayc-x" aria-label="Plegar el día" onClick={() => setDay(0)}><Icon name="up" size={14} /></button>
               </div>
               {d ? (<>
-                <DayItems items={d.items} clientId={clientId} />
+                <DayItems day={d} items={d.items} clientId={clientId} exercises={exs.data ?? []} />
                 {d.items.some((i) => i.exerciseId) && <button type="button" className="tp-saveas" onClick={() => setAsRoutine(true)}><Icon name="download" size={13} /> Guardar este día como rutina</button>}
                 <DayVideoBox clientId={clientId} clientName={clientName} day={d} />
               </>) : (
@@ -194,25 +194,47 @@ function WeekBuilder({ clientId, planId, week, days, sel, today, onSel, onCreate
 // Un ejercicio del plan de este cliente: series, repeticiones, descanso y peso se guardan al salir de cada campo.
 // Biseries (0067): los ejercicios unidos salen en un mismo marco; entre dos ejercicios hay un botón para unirlos o separarlos
 // solo en el plan de este cliente (la rutina del catálogo no cambia).
-function DayItems({ items, clientId }: { items: PlanItem[]; clientId: string }) {
-  const save = useSetItem(clientId);
+function DayItems({ day, items, clientId, exercises }: { day: PlanDay; items: PlanItem[]; clientId: string; exercises: Ex[] }) {
+  const save = useSetItem(clientId), add = useAddPlanItem(clientId), del = useRemovePlanItem(clientId);
+  const [adding, setAdding] = useState(false), [pickId, setPickId] = useState("");
+  // Quitar: si era el último de una biserie, el de arriba deja de apuntar al que sigue.
+  const remove = (k: number) => { const prev = items[k - 1]; if (prev?.superset && !items[k].superset) save.mutate({ itemId: prev.id, patch: { superset: false } }); del.mutate(items[k].id); };
   const link = (i: PlanItem, k: number) => k < items.length - 1 && (
     <button type="button" className={`rf-link${i.superset ? " on" : ""}`} aria-pressed={!!i.superset} disabled={save.isPending}
       aria-label={i.superset ? `Separar ${i.name} de ${items[k + 1].name}` : `Unir ${i.name} con ${items[k + 1].name} en biserie`}
       onClick={() => save.mutate({ itemId: i.id, patch: { superset: !i.superset } })}><SsIcon size={13} />{i.superset ? "Separar" : "Unir con el de abajo (biserie)"}</button>);
   return (
     <div className="tp-items">{ssBlocks(items).map((b) => {
-      const rows = b.items.map((i, j) => <div key={i.id} className="tp-ss-cell"><ItemRow n={b.start + j + 1} item={i} clientId={clientId} letter={b.items.length > 1 ? j : undefined} />{link(i, b.start + j)}</div>);
+      const rows = b.items.map((i, j) => <div key={i.id} className="tp-ss-cell"><ItemRow n={b.start + j + 1} item={i} clientId={clientId} letter={b.items.length > 1 ? j : undefined} onRemove={items.length > 1 ? () => remove(b.start + j) : undefined} />{link(i, b.start + j)}</div>);
       return b.items.length > 1 ? <SsGroup key={b.start} compact items={b.items}>{rows}</SsGroup> : rows;
-    })}</div>
+    })}
+      {/* 24-dic: agregar un ejercicio solo a este cliente (no cambia la rutina del catálogo). */}
+      {adding ? (
+        <div className="tp-add">
+          <select aria-label="Ejercicio para agregar a este día" value={pickId} onChange={(e) => setPickId(e.target.value)}>
+            <option value="">Elige un ejercicio…</option>
+            {exercises.map((e) => <option key={e.id} value={e.id}>{e.name}{e.suggSeconds ? ` · por tiempo` : ""}</option>)}
+          </select>
+          <div className="tp-add-acts">
+            <button type="button" className="tp-add-b" onClick={() => { setAdding(false); setPickId(""); }}>Cancelar</button>
+            <button type="button" className="tp-add-b primary" disabled={!pickId || add.isPending} onClick={() => { const ex = exercises.find((x) => x.id === pickId); if (ex) add.mutate({ day, exercise: ex }, { onSuccess: () => { setAdding(false); setPickId(""); } }); }}>{add.isPending ? "Agregando…" : "Agregar"}</button>
+          </div>
+          <p className="tp-add-note">Solo para este cliente y este día. La rutina del catálogo no cambia.</p>
+        </div>
+      ) : <button type="button" className="tp-add-btn" onClick={() => setAdding(true)}>+ Agregar ejercicio a este día</button>}
+    </div>
   );
 }
-function ItemRow({ n, item, clientId, letter }: { n: number; item: PlanItem; clientId: string; letter?: number }) {
-  const save = useSetItem(clientId);
+function ItemRow({ n, item, clientId, letter, onRemove }: { n: number; item: PlanItem; clientId: string; letter?: number; onRemove?: () => void }) {
+  const save = useSetItem(clientId), [ask, setAsk] = useState(false);
   const put = (patch: ItemPatch) => save.mutate({ itemId: item.id, patch });
   return (
     <div className="tp-item">
-      <div className="tp-item-top"><span className="rf-num">{n}</span><ExPic image={item.image} name={item.name} size={34} className="tp-pic" /><b>{letter !== undefined && <SsLetter k={letter} />}{item.name}</b></div>
+      <div className="tp-item-top"><span className="rf-num">{n}</span><ExPic image={item.image} name={item.name} size={34} className="tp-pic" /><b>{letter !== undefined && <SsLetter k={letter} />}{item.name}</b>
+        {onRemove && (ask
+          ? <span className="tp-del-ask">¿Quitar? <button type="button" onClick={() => { setAsk(false); onRemove(); }}>Sí, quitar</button><button type="button" onClick={() => setAsk(false)}>No</button></span>
+          : <button type="button" className="tp-del" onClick={() => setAsk(true)} aria-label={`Quitar ${item.name} de este día`} title="Quitar de este día (solo este cliente)">×</button>)}
+      </div>
       <CountMode n={n} timed={item.seconds != null} onChange={(t) => put(t ? { seconds: 30, reps: durText(30), weight: null } : { seconds: null, reps: "15-20" })} />
       <div className="rf-grid four">
         <label>Series<input type="number" inputMode="numeric" min={1} max={20} defaultValue={item.sets} aria-label={`Series de ${item.name}`}
