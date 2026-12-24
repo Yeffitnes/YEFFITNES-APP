@@ -1,4 +1,11 @@
 # CHANGELOG
+## 2026-12-24 - Cambio de chat: HANDOFF al día, consulta de migraciones y prueba de login
+- `docs/HANDOFF.md` §8b nuevo bloque (23-dic): migraciones corridas hasta la 0069 (falta la 0070), pedido de Cristian de revisar a fondo lo hecho desde la 0068 con la lista de qué mirar, fallas conocidas y lo no probado en celular. §10 con el mensaje para el chat nuevo.
+- `supabase/revisar_migraciones.sql`: consulta de solo lectura que dice "sí/NO" por migración desde la 0062 (la que Cristian corrió el 23-dic, más la 0070).
+- `tests/e2e/login_brand.js`: el error de acceso se busca sin contar el anunciador de rutas de Next (también es `role=alert`; a veces salían dos).
+- `all.sh` corrido completo antes del cambio de chat (resultado en §8b).
+Revertir: `git revert` de este commit (solo documentos y una prueba).
+
 ## 2026-12-23 (noche, 3) - Tiempo en minutos o segundos (hasta 4 h, 0070); cuadros del programa en una fila; cabecera del día en Mi plan
 Pedido de Cristian: el tiempo no puede ser solo en segundos (hay cardio de 30 min o 1 hora); Yeff lo debe poder ajustar por cliente como el peso; los cuadros de la tarjeta del programa en el cliente se ven grandes y en dos renglones; quitar "la misma semana se repite"; darle algo más de diseño a la cabecera del día en Mi plan.
 - **Minutos o segundos** (`components/coach/DurationInput.tsx`, `lib/duration.ts`): el campo de tiempo tiene al lado un botón "min"/"s" que cambia la unidad (convierte el número: 30 s ↔ 0.5 min). Está en Nuevo/Editar ejercicio, en el editor de rutina y en el día de cada cliente (ahí ocupa dos columnas y ya no sale el peso, que no aplica). Se guarda en segundos; se muestra como "45 s", "30 min", "1:30 min", "1 h 15 min". El cronómetro del cliente muestra horas si hace falta (1:00:00, más pequeño para que quepa).

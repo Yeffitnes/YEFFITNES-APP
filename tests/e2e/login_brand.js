@@ -21,7 +21,8 @@ const step = async (n, fn) => { try { console.log("OK  ", n, (await fn()) ?? "")
     });
     await step(`[${tag}] un error de acceso se ve en el formulario`, async () => {
       await p.getByPlaceholder("tu@correo.com").fill("nadie@x.com"); await p.getByPlaceholder("Tu contraseña").fill("incorrecta1"); await p.getByRole("button", { name: "Entrar", exact: true }).last().click();
-      await p.waitForSelector("[role=alert]", { timeout: 8000 }); return await p.locator("[role=alert]").innerText();
+      const al = "[role=alert]:not(#__next-route-announcer__)";   // 24-dic: el anunciador de rutas de Next también es role=alert (a veces salía doble)
+      await p.waitForSelector(al, { timeout: 8000 }); return await p.locator(al).first().innerText();
     });
     await step(`[${tag}] portada: Yeffitness`, async () => { await p.goto(`${U}/`, { waitUntil: "networkidle" }); const t = await p.locator("body").innerText(); if (/YEFFITNES\b|\bJeff\b/.test(t)) throw new Error(t.slice(0, 120)); });
   }
