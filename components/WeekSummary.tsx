@@ -9,6 +9,7 @@ import { useClientLogs, useClientNutrition, useMeasures, useTrainingPlans } from
 import { isNewRecord, lastNDays, useClientReportDays, useHabitSpecs, useHabits, useMealLogsRange, useRecords, useWorkoutCount, MILESTONES } from "@/lib/extras";
 import { clientWeeks, spanText, weekdayDate, type WeekSpan } from "@/lib/clientweek";
 import { Icon } from "@/components/ui/Icon";
+import { totalText } from "@/lib/duration";
 import { Modal } from "@/components/ui/Modal";
 import { WeekReport } from "@/components/WeekReport";
 import { useSendWeek, useSentWeeks } from "@/lib/weeksum";
@@ -47,12 +48,14 @@ export function useWeek(clientId: string, span: WeekSpan | null) {
   const lows = h ? (specs.data ?? []).map((s) => ({ s, days: lowDaysS(s, h) })).filter((x) => x.days.length) : [];
   // Para el resumen enviado (13-nov): peso movido (repeticiones × kg de las series de trabajo), series hechas, mejor peso por ejercicio y por día.
   const work = weekLogs.flatMap((l) => l.sets.filter((s) => !s.warmup && s.reps != null).map((s) => ({ ...s, date: l.date })));
+  // Ejercicios por tiempo (24-dic): van aparte del peso movido.
+  const timed = weekLogs.flatMap((l) => l.sets.filter((s) => !s.warmup && s.seconds != null)), timedSecs = timed.reduce((a, s) => a + (s.seconds ?? 0), 0);
   const volume = work.reduce((a, s) => a + (s.reps ?? 0) * (s.weight ?? 0), 0);
   const byEx = new Map<string, number>(); for (const s of work) if (s.weight != null) byEx.set(s.exercise, Math.max(byEx.get(s.exercise) ?? 0, s.weight));
   const dailyVolume = days.map((d) => work.filter((s) => s.date === d).reduce((a, s) => a + (s.reps ?? 0) * (s.weight ?? 0), 0));
   const trainedDays = days.map((d) => weekLogs.some((l) => l.date === d));
   const habitDaily = h ? (specs.data ?? []).map((s) => ({ s, vals: days.map((d) => valueOf(h.find((x) => x.day === d), s)) })) : [];
-  return { volume, sets: work.length, byEx, dailyVolume, trainedDays, habitDaily, pending, plan, planned: planned.length, done: weekLogs.length, effort, mealDays, reports: reps.data ? reps.data.filter(inSpan).length : null, habits, water: avgOf("water"), sleep: avgOf("sleep"), lows, goals: (specs.data ?? []).filter((s) => s.kind === "number" && s.goal != null), newRecs, lastW: lastW?.weight ?? null, wDelta };
+  return { volume, timedSecs, timedSets: timed.length, sets: work.length, byEx, dailyVolume, trainedDays, habitDaily, pending, plan, planned: planned.length, done: weekLogs.length, effort, mealDays, reports: reps.data ? reps.data.filter(inSpan).length : null, habits, water: avgOf("water"), sleep: avgOf("sleep"), lows, goals: (specs.data ?? []).filter((s) => s.kind === "number" && s.goal != null), newRecs, lastW: lastW?.weight ?? null, wDelta };
 }
 
 export function WeekSummary({ clientId, first, mode }: { clientId: string; first: string; mode: "coach" | "client" }) {
@@ -67,6 +70,7 @@ export function WeekSummary({ clientId, first, mode }: { clientId: string; first
   const tiles: { k: string; v: string; s?: string; low?: boolean }[] = [];
   if (w.plan) tiles.push(w.planned || w.done ? { k: "Entrenos", v: `${w.done}/${w.planned || w.done}`, s: w.effort ? `esfuerzo ${dec(w.effort)}/10` : undefined } : { k: "Entrenos", v: "–", s: "sin rutina estos días" });
   else if (w.done) tiles.push({ k: "Entrenos", v: String(w.done) });
+  if (w.timedSecs > 0) tiles.push({ k: "Tiempo entrenado", v: totalText(w.timedSecs), s: `${w.timedSets} ${w.timedSets === 1 ? "serie" : "series"} por tiempo` });
   if (w.mealDays != null) tiles.push({ k: "Nutrición", v: `${w.mealDays}/${total}`, s: "días completos" });
   if (w.reports != null) tiles.push({ k: "Reportes", v: `${w.reports}/${total}` });
   for (const { s, st } of w.habits) tiles.push(s.kind === "check" ? { k: s.name, v: `${st.done}/${total}`, s: s.goal != null ? `días · meta ${s.goal} por semana` : "días hecho", low: st.ok === false }

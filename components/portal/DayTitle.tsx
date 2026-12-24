@@ -12,6 +12,8 @@ export function dayIndex(days: PlanDay[], weekday: number) {
 export function dayChips(day: PlanDay) {
   return [`${day.items.length} ejercicio${day.items.length === 1 ? "" : "s"}`, day.minutes ? `${day.minutes} min` : null, categoryLabel(day.category) ?? day.category ?? null].filter(Boolean) as string[];
 }
+/** El día para la cabecera del vídeo de Mi plan (RoutineVideo). */
+export type DayHead = { day: PlanDay; index: number; total: number; isToday: boolean; done: boolean };
 export function DayTitle({ program, day, index, total, isToday, done }: { program?: string | null; day: PlanDay; index: number; total: number; isToday?: boolean; done?: boolean }) {
   return (
     <header className="dtl">

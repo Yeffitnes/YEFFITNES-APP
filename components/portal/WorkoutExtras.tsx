@@ -1,6 +1,7 @@
 "use client";
 // Pedido de Cristian (30-oct, noche): temporizador de descanso, celebración de récords, aviso de "sin señal" y hábitos del día.
 import { useRestView } from "@/lib/prefs";
+import { SmoothBar } from "./Countdown";
 import { useWakeLock } from "@/lib/wakelock";
 import { useFocusAnchor } from "@/lib/focus";
 import { useEffect, useRef, useState } from "react";
@@ -63,7 +64,6 @@ export function RestTimer({ rest, onChange }: { rest: Rest | null; onChange: (r:
   // Terminado: se cierra solo. Va aparte (24-dic): junto al aviso, el reloj que sigue corriendo cancelaba el cierre y "¡Listo!" se quedaba.
   useEffect(() => { if (!done) return; const t = setTimeout(() => onChange(null), 3500); return () => clearTimeout(t); }, [done, onChange]);
   if (!rest) return null;
-  const pct = Math.min(100, Math.max(0, ((rest.total - Math.max(0, left)) / rest.total) * 100));
   const add = (sec: number) => onChange({ ...rest, end: Math.max(Date.now() + 1000, rest.end + sec * 1000), total: Math.max(1, rest.total + sec) });
   if (dock) return toBody(
     <section className={`rdock${done ? " done" : ""}`} role="timer" aria-live="polite" aria-label={done ? "Descanso terminado" : `Descanso: quedan ${mmss(left)}`}>
@@ -73,7 +73,7 @@ export function RestTimer({ rest, onChange }: { rest: Rest | null; onChange: (r:
         <button type="button" className="rdock-min" onClick={() => setDock(false)} aria-label="Hacer pequeño el descanso"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 8l5 5 5-5" /></svg></button>
       </div>
       <div className="rdock-num">{done ? "¡Listo!" : mmss(left)}</div>
-      <div className="rdock-track" aria-hidden="true"><i style={{ width: `${100 - pct}%` }} /></div>
+      <div className="rdock-track" aria-hidden="true"><SmoothBar end={rest.end} total={rest.total} /></div>
       <p className="rdock-next">{done ? "A la siguiente serie" : rest.next ? <>Sigue: <b>{rest.next}</b></> : "Respira, ya casi"}</p>
       {done ? <div className="rdock-acts one"><button type="button" className="rdock-btn primary" onClick={() => onChange(null)}>Cerrar</button></div> : <>
         <div className="rdock-acts">
@@ -90,7 +90,7 @@ export function RestTimer({ rest, onChange }: { rest: Rest | null; onChange: (r:
   );
   return toBody(
     <div className={`rest-bar${done ? " done" : ""}`} role="timer" aria-live="polite" aria-label={done ? "Descanso terminado" : `Descanso: quedan ${mmss(left)}`}>
-      <i className="rest-fill" style={{ width: `${pct}%` }} />
+      <SmoothBar className="rest-fill" end={rest.end} total={rest.total} fill />
       <button type="button" className="rest-main" onClick={() => !done && setDock(true)} aria-label={done ? "Descanso terminado" : `Descanso: quedan ${mmss(left)}. Ver en grande`}>
         <span className="rest-txt"><b>{done ? "¡A la siguiente serie!" : mmss(left)}</b><small>{done ? rest.label : `Descanso · ${rest.label}`}</small></span>
         {!done && <span className="rest-big" aria-hidden="true"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 3h5v5M8 17H3v-5M17 3l-6 6M3 17l6-6" /></svg></span>}

@@ -1,4 +1,15 @@
 # CHANGELOG
+## 2026-12-24 (tarde) - Cronómetro continuo y final nuevo; un solo camino para las series por tiempo; el nombre del día sobre el vídeo; "Tiempo entrenado"
+Pedido de Cristian, con capturas de su iPhone.
+- **Cronómetro por tiempo** (`FocusTimer.tsx`, `Countdown.tsx` nuevo): el anillo se vacía sin saltos (antes, una vez por segundo), con un punto de luz en la punta y marcas finas; en los últimos 3 s el número late. **Final nuevo:** el chulo (antes salía corrido y encima del texto) se dibuja solo y centrado, "¡Listo!", el total de trabajo y las series, y el botón "Seguir con la rutina" a todo el ancho. Se cierra solo a los 3,6 s. Más aire arriba y fondo oscuro de página mientras está abierto, por la barra de la hora del iPhone. La barra del descanso también avanza sin saltos.
+- **Un solo camino** (`TimedSets` en `HoyView.tsx`): se quitaron "Iniciar" en cada serie y el chulo a mano. Queda el botón grande; la serie se marca sola al terminar el cronómetro (o con "Terminar" / "Guardar y salir"). El chulo de una serie hecha solo sirve para deshacer.
+- **Mi plan:** se quitó el nombre del día de la tarjeta negra. Ahora sale una sola vez, grande, sobre el vídeo de la rutina, con "Día 4 de 5 · Jueves" y sus datos (`RoutineVideo` con `title`).
+- **Hoy:** el nombre del plan en blanco y más grande, con una barrita roja; el del día, un poco más grande. El vídeo ya no repite el nombre del día.
+- **Resumen de la semana:** cuadro "Tiempo entrenado" (series por tiempo), aparte del peso movido, también en el resumen que envía Yeff, con el cambio frente a la semana anterior.
+- **Arreglos de paso:** "1 día seguidos cumpliendo" → "1 día cumpliendo"; en la ficha, "Borrar plan" quedó aplastado a 30 px desde el cambio de agregar/quitar ejercicios (las dos usaban la clase `.tp-del`; la × ahora es `.tp-item-del`).
+- Pruebas: pasos nuevos en `tests/e2e/tiempo2.js`; `tiempo.js` al día. No necesita migración.
+Revertir: `git revert` de este commit.
+
 ## 2026-12-24 (mañana) - Revisión de lo hecho del 18 al 24-dic: diez arreglos (cronómetro, descanso, biseries, ficha y editor)
 Pedido de Cristian: revisar a fondo lo hecho desde la 0068 y arreglar lo encontrado (aprobó del 1 al 10).
 - **Cronómetro por tiempo** (`FocusTimer.tsx`, `HoyView.tsx`):
@@ -12,7 +23,6 @@ Pedido de Cristian: revisar a fondo lo hecho desde la 0068 y arreglar lo encontr
   10. Al mover filas o cambiar de ejercicio, la unidad (min/s) se ajusta al valor (`DurationInput.tsx`).
 - **Biseries:** 5. Eliminar un ejercicio que cierra una biserie suelta al de arriba (migración **0071**); lo mismo al guardar una rutina con una fila incompleta en medio (`RoutinesView.tsx`). La 0071 no corrige uniones que ya hubieran quedado mal.
 - **Textos:** 8. Al revisar, Yeff ve "20 min" y no "1200 s". 9. Una serie hecha por repeticiones en un ejercicio que después pasó a tiempo muestra lo que hizo ("12 reps × 40 kg"), y al revés ("45 s"), y se puede deshacer.
-- Pendiente de decidir: el resumen de la semana no cuenta las series por tiempo (`useWeek` en `WeekSummary.tsx`).
 - Pruebas: `tests/e2e/tiempo2.js` (nueva, en `all.sh`) y caso de la 0071 en `supabase/tests/rls_superset.sql`.
 Revertir: `git revert` de este commit; en Supabase, volver a crear `delete_exercise` con el texto de la 0065.
 ## 2026-12-24 - Agregar y quitar ejercicios en el día de un cliente; editor de rutina más cómodo en el celular

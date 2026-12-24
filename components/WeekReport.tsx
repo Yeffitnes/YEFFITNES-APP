@@ -7,6 +7,7 @@ import { useWeek } from "@/components/WeekSummary";
 import { addDays, shortDate } from "@/lib/planmonth";
 import { fmtHabit, isLowS, type HabitSpec } from "@/lib/habits";
 import { Icon } from "@/components/ui/Icon";
+import { totalText } from "@/lib/duration";
 import type { WeekSpan } from "@/lib/clientweek";
 
 const dec = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
@@ -39,12 +40,14 @@ export function WeekReport({ clientId, first, n, from, note, mode }: { clientId:
   if (hasPrev) {
     if (w.done > p.done) better.push("más entrenamientos");
     if (volUp != null && volUp > 0) better.push("más peso movido");
+    if (p.timedSecs > 0 && w.timedSecs > p.timedSecs) better.push("más tiempo entrenado");
     if (w.mealDays != null && p.mealDays != null && w.mealDays > p.mealDays) better.push("más días con nutrición completa");
     if (w.reports != null && p.reports != null && w.reports > p.reports) better.push("más reportes");
   }
   const tiles: { k: string; v: string; s?: string; d: Delta; low?: boolean }[] = [];
   if (w.plan || w.done) tiles.push({ k: "Entrenamientos", v: w.planned ? `${w.done} de ${w.planned}` : String(w.done), s: w.planned ? `${Math.round((w.done / w.planned) * 100)} % cumplido` : "días", d: P(delta(w.done, p.done)) as Delta });
   if (w.volume > 0 || (hasPrev && p.volume > 0)) tiles.push({ k: "Peso movido", v: kgs(w.volume), s: `${w.sets} series`, d: P(delta(w.volume, p.volume, { pct: true })) as Delta });
+  if (w.timedSecs > 0 || (hasPrev && p.timedSecs > 0)) tiles.push({ k: "Tiempo entrenado", v: totalText(w.timedSecs), s: `${w.timedSets} ${w.timedSets === 1 ? "serie" : "series"} por tiempo`, d: P(delta(w.timedSecs, p.timedSecs, { pct: true })) as Delta });
   if (w.effort != null) tiles.push({ k: "Esfuerzo", v: `${dec(w.effort)}/10`, s: "promedio", d: P(delta(w.effort, p.effort)) as Delta });
   if (w.mealDays != null) tiles.push({ k: "Nutrición", v: `${w.mealDays} de 7`, s: "días completos", d: P(delta(w.mealDays, p.mealDays)) as Delta });
   if (w.reports != null) tiles.push({ k: "Reportes", v: `${w.reports} de 7`, s: "días", d: P(delta(w.reports, p.reports)) as Delta });

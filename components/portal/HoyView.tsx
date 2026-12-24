@@ -99,7 +99,7 @@ export function HoyView() {
       <DayHero cid={cid} eyebrow={cap(new Date().toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" }))} first={first} sub={sub} features={me.data?.features ?? []}
         trainingToday={!!day && !!me.data?.features.includes("training")} trainingDone={!!logToday?.completed} hasPlan={!!plan && me.data?.status === "active"}>
       <div className="streak-strip">
-        <div className="streak-copy"><div className="streak-num"><span>{n}</span> {n === 1 ? "día" : "días"}</div><div className="streak-label">{n ? "seguidos cumpliendo tu rutina." : "Completa tu primera rutina para empezar tu racha."}</div></div>
+        <div className="streak-copy"><div className="streak-num"><span>{n}</span> {n === 1 ? "día" : "días"}</div><div className="streak-label">{n ? `${n === 1 ? "" : "seguidos "}cumpliendo tu rutina.` : "Completa tu primera rutina para empezar tu racha."}</div></div>
         <div>
         <div className="week-strip">{wk.map((d, i) => { const st = dayState(d, i + 1, today, planWd, logList, plan?.startsOn ?? ""); return <div key={d} className="week-day"><div className={`week-dot ${st.cls}${d === today ? " today" : ""}`} title={`${DAY_LONG[i]} — ${st.title}`}>{st.cls === "done" ? <Icon name="check" size={13} stroke={2.6} /> : d === today ? <span className="week-letter">{LBL[i]}</span> : null}</div>{d !== today && <div className="week-day-label">{LBL[i]}</div>}</div>; })}</div>
         </div>
@@ -220,7 +220,7 @@ function Routine({ cid, day, title, items: planned, log, logs, today, guide, pro
       <RecordPop hit={hit} onClose={() => setHit(null)} />
       <DayTitle program={program} day={day} index={index} total={total} isToday done={!!log?.completed} />
       {!log?.completed && <LastTimeFeedback logs={logs} dayId={day.id} dayName={day.name} today={today} />}
-      {day.hasPersonalVideo || day.videoRef ? <RoutineVideo personal={day.hasPersonalVideo} label={day.name} poster={day.hasPersonalVideo ? day.poster : ytThumb(day.videoRef)} onWarm={() => (day.hasPersonalVideo ? prefetchPlay(`day=${day.id}`) : warmYoutube())} onOpen={() => setTeaser(day.hasPersonalVideo ? "personal" : "yt")} /> : <RoutineVideo locked label={day.name} />}
+      {day.hasPersonalVideo || day.videoRef ? <RoutineVideo personal={day.hasPersonalVideo} poster={day.hasPersonalVideo ? day.poster : ytThumb(day.videoRef)} onWarm={() => (day.hasPersonalVideo ? prefetchPlay(`day=${day.id}`) : warmYoutube())} onOpen={() => setTeaser(day.hasPersonalVideo ? "personal" : "yt")} /> : <RoutineVideo locked />}
       {teaser === "personal" && <BunnyModal param={`day=${day.id}&v=${day.videoId ?? ""}`} title={day.name} sub="Vídeo de Yeff" onClose={() => setTeaser(null)} />}
       {teaser === "yt" && day.videoRef && <VideoModal ytId={day.videoRef} title={day.name} sub="Vídeo de la rutina" onClose={() => setTeaser(null)} />}
       {guide && !closed && <TrainingGuide />}
@@ -234,7 +234,7 @@ function Routine({ cid, day, title, items: planned, log, logs, today, guide, pro
           <div className={`ex-row${doneNow(i) ? " done" : ""}`} role="button" tabIndex={0} aria-expanded={open === i.id} onClick={() => setOpen(open === i.id ? null : i.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(open === i.id ? null : i.id); } }}>
             <div className="ex-check" dangerouslySetInnerHTML={{ __html: CHECK_ICON }} /><ExPic image={i.image} name={i.name} size={40} className="sm" onClick={() => setPic(i)} /><div className="ex-body2"><div className="ex-name">{letter !== undefined && <SsLetter k={letter} />}{i.name}{i.from && <small className="ex-swapped"><Icon name="swap" size={11} />en lugar de {i.from}</small>}</div><div className="ex-meta">{saved(i.id).length}/{i.sets} · {i.sets}×{i.reps}{i.weight ? ` · ${i.weight} kg` : ""}</div></div>
           </div>
-          {open === i.id && <div className="ex-panel"><SwapBar cid={cid} item={i} alts={swapOpts.data?.alts[i.id] ?? []} today={today} locked={closed} hasSets={saved(i.id).length > 0} />{i.videoRef && <button className="tech-link" onClick={() => setVideo(i)}><svg viewBox="0 0 20 20"><path d={PLAY_PATH} /></svg>Ver técnica</button>}{i.seconds != null ? <TimedSets cid={cid} item={i} today={today} saved={saved(i.id)} locked={closed} single={inSuperset(i)} onFocus={(n) => setFocus({ item: i, start: n })} onSaved={(n, secs) => onSetSaved(i, n, 0, null, secs)} /> : Array.from({ length: i.sets }, (_, k) => <SetRow key={`${k}-${i.name}`} hint={guide && !anySet && k === 0} cid={cid} item={i} n={k + 1} today={today} saved={saved(i.id).find((s) => s.setNumber === k + 1)} locked={closed} onSaved={(setNumber, reps, weight) => onSetSaved(i, setNumber, reps, weight)} />)}{i.seconds == null && <RepTip item={i} just={just} />}</div>}
+          {open === i.id && <div className="ex-panel"><SwapBar cid={cid} item={i} alts={swapOpts.data?.alts[i.id] ?? []} today={today} locked={closed} hasSets={saved(i.id).length > 0} />{i.videoRef && <button className="tech-link" onClick={() => setVideo(i)}><svg viewBox="0 0 20 20"><path d={PLAY_PATH} /></svg>Ver técnica</button>}{i.seconds != null ? <TimedSets cid={cid} item={i} today={today} saved={saved(i.id)} locked={closed} single={inSuperset(i)} onFocus={(n) => setFocus({ item: i, start: n })} /> : Array.from({ length: i.sets }, (_, k) => <SetRow key={`${k}-${i.name}`} hint={guide && !anySet && k === 0} cid={cid} item={i} n={k + 1} today={today} saved={saved(i.id).find((s) => s.setNumber === k + 1)} locked={closed} onSaved={(setNumber, reps, weight) => onSetSaved(i, setNumber, reps, weight)} />)}{i.seconds == null && <RepTip item={i} just={just} />}</div>}
         </div>);
         return b.items.length > 1 ? <SsGroup key={b.start} items={b.items}>{b.items.map((i, k) => row(i, k))}</SsGroup> : row(b.items[0]);
       })}</div>
@@ -242,7 +242,7 @@ function Routine({ cid, day, title, items: planned, log, logs, today, guide, pro
       {video?.videoRef && (isBunnyRef(video.videoRef)   // 0057: vídeo de técnica subido por Yeff (no YouTube)
         ? <BunnyModal param={`exvideo=${video.videoRef}`} title={video.name} sub="Técnica del ejercicio" onClose={() => setVideo(null)} />
         : <VideoModal ytId={video.videoRef} title={video.name} sub="Técnica del ejercicio" onClose={() => setVideo(null)} />)}
-      {focus && focus.item.seconds != null && <TimedFocus name={focus.item.name} image={focus.item.image} work={focus.item.seconds} rest={focus.item.rest} sets={focus.item.sets} startSet={focus.start} single={inSuperset(focus.item)} saved={saved(focus.item.id).map((s) => s.setNumber)}
+      {focus && focus.item.seconds != null && <TimedFocus name={focus.item.name} image={focus.item.image} work={focus.item.seconds} rest={focus.item.rest} sets={focus.item.sets} startSet={focus.start} single={inSuperset(focus.item)} done={saved(focus.item.id).map((s) => ({ n: s.setNumber, secs: s.seconds ?? 0 }))}
         onSet={(n, secs) => { logSet.mutate({ date: today, itemId: focus.item.id, setNumber: n, reps: null, weight: null, seconds: secs }); onSetSaved(focus.item, n, 0, null, secs, true); }} onClose={() => setFocus(null)} />}
       {pic && <ExPicViewer image={pic.image} name={pic.name} note={pic.instructions} onClose={() => setPic(null)} />}
       <Link href="/inicio/plan" className="tech-link" style={{ marginTop: 14, display: "inline-flex" }}>Ver rutina completa <Icon name="arrow" size={13} /></Link>
@@ -326,28 +326,28 @@ const secTxt = durText;
 // Lo que de verdad quedó guardado (24-dic): si la serie se hizo por repeticiones y después Yeff pasó el ejercicio a tiempo, se muestran
 // las repeticiones; antes salía el tiempo del plan, que el cliente nunca hizo.
 const doneTxt = (s: SetLog) => s.seconds != null ? secTxt(s.seconds) : s.reps != null ? `${s.reps} reps${s.weight != null ? ` × ${s.weight} kg` : ""}` : "Hecha";
-function TimedSets({ cid, item, today, saved, locked, single, onFocus, onSaved }: { cid: string; item: PlanItem; today: string; saved: SetLog[]; locked: boolean; single: boolean; onFocus: (n: number) => void; onSaved: (n: number, secs: number) => void }) {
-  const log = useLogSet(cid), unlog = useUnlogSet(cid), work = item.seconds!;
+// 24-dic (pedido de Cristian): un solo camino. Antes había tres (el botón grande, "Iniciar" en cada serie y el chulo a mano). Ahora la
+// serie se marca sola cuando el cronómetro termina (o con "Terminar" / "Guardar y salir"); el chulo solo sirve para deshacer.
+function TimedSets({ cid, item, today, saved, locked, single, onFocus }: { cid: string; item: PlanItem; today: string; saved: SetLog[]; locked: boolean; single: boolean; onFocus: (n: number) => void }) {
+  const unlog = useUnlogSet(cid), work = item.seconds!;
   const has = (n: number) => saved.find((s) => s.setNumber === n);
-  const next = Array.from({ length: item.sets }, (_, k) => k + 1).find((n) => !has(n));
-  const start = (n: number) => { primeSound(); onFocus(n); };
+  const next = Array.from({ length: item.sets }, (_, k) => k + 1).find((n) => !has(n)), missing = Array.from({ length: item.sets }, (_, k) => k + 1).filter((n) => !has(n)).length;
   return (
     <div className="tset">
-      {next && !locked && <button type="button" className="tset-go" onClick={() => start(next)}>
+      {next && !locked && <button type="button" className="tset-go" onClick={() => { primeSound(); onFocus(next); }}>
         <span className="tset-go-ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18"><path d="M7 4.5v11l9-5.5z" fill="currentColor" /></svg></span>
-        <span className="tset-go-txt"><b>{next === 1 ? "Iniciar cronómetro" : `Seguir con la serie ${next}`}</b><small>{single ? `${secTxt(work)} · 5 s para prepararte` : `${item.sets - next + 1} serie${item.sets - next + 1 === 1 ? "" : "s"} de ${secTxt(work)}${item.rest ? ` · ${secTxt(item.rest)} de descanso` : ""}`}</small></span>
+        <span className="tset-go-txt"><b>{next === 1 ? "Iniciar cronómetro" : `Seguir con la serie ${next}`}</b><small>{single ? `${secTxt(work)} · 5 s para prepararte` : `${missing} serie${missing === 1 ? "" : "s"} de ${secTxt(work)}${item.rest ? ` · ${secTxt(item.rest)} de descanso` : ""}`}</small></span>
       </button>}
       {Array.from({ length: item.sets }, (_, k) => { const n = k + 1, sv = has(n);
         return (
           <div key={n} className={`tset-row${sv ? " on" : ""}`}>
             <label>SERIE {n}</label>
             <span className="tset-time">{sv ? doneTxt(sv) : secTxt(work)}{sv && sv.seconds != null && sv.seconds < work ? <small> de {secTxt(work)}</small> : null}</span>
-            {!sv && !locked && <button type="button" className="tset-start" onClick={() => start(n)} aria-label={`Iniciar serie ${n}`}>Iniciar</button>}
-            <button type="button" className={`set-save${sv ? " on" : ""}`} disabled={locked || log.isPending || unlog.isPending} aria-label={sv ? `Deshacer serie ${n}` : `Marcar serie ${n} como hecha`}
-              onClick={() => { if (sv) unlog.mutate({ date: today, itemId: item.id, setNumber: n }); else { primeSound(); log.mutate({ date: today, itemId: item.id, setNumber: n, reps: null, weight: null, seconds: work }); onSaved(n, work); } }}>
-              <Icon name="check" size={16} stroke={2.6} /></button>
+            {sv ? <button type="button" className="set-save on" disabled={locked || unlog.isPending} aria-label={`Deshacer serie ${n}`} onClick={() => unlog.mutate({ date: today, itemId: item.id, setNumber: n })}><Icon name="check" size={16} stroke={2.6} /></button>
+              : <span className="tset-wait">{n === next && !locked ? "Sigue" : "Pendiente"}</span>}
           </div>);
       })}
+      {next && !locked && <p className="tset-hint">Cada serie se marca sola cuando el cronómetro termina.</p>}
     </div>
   );
 }

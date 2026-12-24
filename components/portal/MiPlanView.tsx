@@ -14,7 +14,7 @@ import { MealChecklist } from "./MealChecklist";
 import { RoutineVideo } from "./RoutineVideo";
 import { isBunnyRef, ytThumb } from "@/lib/video-poster";
 import { SsGroup, SsLetter, ssBlocks } from "@/components/Superset";
-import { dayChips, dayIndex } from "./DayTitle";
+import { dayIndex, type DayHead } from "./DayTitle";
 
 const LEVELS = [["beginner", "Principiante"], ["intermediate", "Intermedio"], ["advanced", "Avanzado"]] as const;
 function relReview(d: string) {
@@ -69,7 +69,7 @@ export function MiPlanView() {
         <>
           <ProgramHero plan={plan} byDay={byDay} sel={sel} wd={wd} onSel={setSel} done={done} />
           <div className="plan-grid">
-            <DayCard day={byDay.get(sel)} weekday={sel} isToday={sel === wd} onVideo={setVideo} />
+            <DayCard day={byDay.get(sel)} days={plan.days} weekday={sel} isToday={sel === wd} trained={done.has(weekDates()[sel - 1])} onVideo={setVideo} />
             <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
               {(plan.level || plan.coachNote || plan.reviewOn) && <div className="card">
                 <div className="card-tag">De tu coach</div>
@@ -88,7 +88,7 @@ export function MiPlanView() {
     </>
   );
 }
-function DayCard({ day, weekday, isToday, onVideo }: { day?: PlanDay; weekday: number; isToday: boolean; onVideo: (i: PlanItem) => void }) {
+function DayCard({ day, days, weekday, isToday, trained, onVideo }: { day?: PlanDay; days: PlanDay[]; weekday: number; isToday: boolean; trained: boolean; onVideo: (i: PlanItem) => void }) {
   const [dv, setDv] = useState<"personal" | "yt" | null>(null), [pic, setPic] = useState<PlanItem | null>(null);
   if (!day) return (
     <div className="card card-day rest-card">
@@ -97,11 +97,11 @@ function DayCard({ day, weekday, isToday, onVideo }: { day?: PlanDay; weekday: n
       <div className="rest-desc">{isToday ? "No tienes rutina hoy." : `No hay rutina asignada el ${DAY_LONG[weekday - 1].toLowerCase()}.`} Aprovecha para estirar, dormir bien y llegar fresco a tu próximo entrenamiento.</div>
     </div>
   );
+  const title: DayHead = { day, ...dayIndex(days, weekday), isToday, done: trained };
   return (
     <div className="card card-day">
-      {/* 24-dic (pedido de Cristian): el nombre del día va dentro de la tarjeta negra del plan, debajo de la semana; aquí arriba
-          queda directo el vídeo y los ejercicios. */}
-      {day.hasPersonalVideo || day.videoRef ? <RoutineVideo personal={day.hasPersonalVideo} label={day.name} poster={day.hasPersonalVideo ? day.poster : ytThumb(day.videoRef)} onWarm={() => (day.hasPersonalVideo ? prefetchPlay(`day=${day.id}`) : warmYoutube())} onOpen={() => setDv(day.hasPersonalVideo ? "personal" : "yt")} /> : <RoutineVideo locked label={day.name} />}
+      {/* 24-dic (tarde, pedido de Cristian): el nombre del día sale una sola vez, grande, sobre el vídeo de la rutina. */}
+      {day.hasPersonalVideo || day.videoRef ? <RoutineVideo personal={day.hasPersonalVideo} title={title} poster={day.hasPersonalVideo ? day.poster : ytThumb(day.videoRef)} onWarm={() => (day.hasPersonalVideo ? prefetchPlay(`day=${day.id}`) : warmYoutube())} onOpen={() => setDv(day.hasPersonalVideo ? "personal" : "yt")} /> : <RoutineVideo locked title={title} />}
       {dv === "personal" && <BunnyModal param={`day=${day.id}&v=${day.videoId ?? ""}`} title={day.name} sub="Vídeo de Yeff" onClose={() => setDv(null)} />}
       {pic && <ExPicViewer image={pic.image} name={pic.name} note={pic.instructions} onClose={() => setPic(null)} />}
       {dv === "yt" && day.videoRef && <VideoModal ytId={day.videoRef} title={day.name} sub="Vídeo de la rutina" onClose={() => setDv(null)} />}
@@ -143,21 +143,6 @@ function WeekCard({ byDay, done, wd, sel, onSel, days }: { byDay: Map<number, Pl
   );
 }
 
-// 24-dic: el día elegido, en pequeño, dentro de la tarjeta negra (cambia al tocar otro día de la semana).
-function SelectedDay({ day, weekday, isToday, trained, days }: { day?: PlanDay; weekday: number; isToday: boolean; trained: boolean; days: PlanDay[] }) {
-  const { index, total } = day ? dayIndex(days, weekday) : { index: 0, total: 0 };
-  return (
-    <div className="pgh-sel" aria-live="polite">
-      <div className="pgh-sel-top">
-        <span>{DAY_LONG[weekday - 1]}{index > 0 ? ` · Día ${index} de ${total}` : ""}</span>
-        {isToday && <em className={trained ? "done" : ""}>{trained ? "Hecho hoy" : "Hoy"}</em>}
-      </div>
-      <div className="pgh-sel-name">{day ? day.name : "Descanso"}</div>
-      <div className="pgh-sel-meta">{day ? dayChips(day).join(" · ") : "Recupera para tu próximo entreno"}</div>
-    </div>
-  );
-}
-
 // Cabecera del programa (22-dic): el nombre del programa grande, sus datos y la semana para elegir el día. En la semana solo va el
 // número de cada día (el nombre completo sale abajo, en el día elegido), así nunca queda cortado.
 function ProgramHero({ plan, byDay, sel, wd, onSel, done }: { plan: TrainingPlan; byDay: Map<number, PlanDay>; sel: number; wd: number; onSel: (d: number) => void; done: Set<string> }) {
@@ -188,7 +173,6 @@ function ProgramHero({ plan, byDay, sel, wd, onSel, done }: { plan: TrainingPlan
               <span className="pgh-dot" />
             </button>); })}
       </div>
-      <SelectedDay day={byDay.get(sel)} weekday={sel} isToday={sel === wd} trained={done.has(dates[sel - 1])} days={plan.days} />
     </section>
   );
 }

@@ -1714,8 +1714,8 @@ html{scroll-behavior:smooth;}
 /* 24-dic: agregar/quitar ejercicios en el día de un cliente */
 .tp-item-top{display:flex;align-items:center;gap:8px}
 .tp-item-top b{flex:1;min-width:0}
-.tp-del{flex:none;width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--text-dim);font-size:16px;line-height:1;cursor:pointer}
-.tp-del:hover{border-color:var(--danger,#c81c3d);color:var(--danger,#c81c3d)}
+.tp-item-del{flex:none;width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--text-dim);font-size:16px;line-height:1;cursor:pointer}
+.tp-item-del:hover{border-color:var(--danger,#c81c3d);color:var(--danger,#c81c3d)}
 .tp-del-ask{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-dim)}
 .tp-del-ask button{height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer;color:var(--ink)}
 .tp-del-ask button:first-of-type{background:var(--ink);color:#fff;border-color:var(--ink)}

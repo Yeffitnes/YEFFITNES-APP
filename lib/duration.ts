@@ -7,6 +7,11 @@ export function durText(s: number) {
   if (s >= 3600 && s % 60 === 0) { const h = Math.floor(s / 3600), m = (s % 3600) / 60; return m ? `${h} h ${m} min` : `${h} h`; }
   return s % 60 === 0 ? `${s / 60} min` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} min`;
 }
+/** Total acumulado, redondeado a minutos: "45 s", "13 min", "1 h 5 min". */
+export function totalText(s: number) {
+  if (s < 60) return `${Math.round(s)} s`;
+  const m = Math.round(s / 60), h = Math.floor(m / 60); return !h ? `${m} min` : m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
+}
 /** Reloj: "45", "1:30", "1:00:00". */
 export function clockText(s: number) {
   const v = Math.max(0, s);

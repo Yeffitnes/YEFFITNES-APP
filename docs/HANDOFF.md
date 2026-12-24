@@ -150,7 +150,8 @@ Lo lento al elegir un vídeo de cámara en iPhone es la **conversión del propio
 
 ## 8b. Dónde quedamos (24-dic): LEE ESTO PRIMERO en un chat nuevo
 **24-dic (mañana): revisión de lo del 18 al 24-dic, hecha.** Diez arreglos (primera entrada de `CHANGELOG.md`) y migración **0071**. **Faltan por correr la 0070 y la 0071** en la base real. Prueba nueva: `tests/e2e/tiempo2.js`.
-- **Por decidir (Cristian):** cómo mostrar las series por tiempo en el resumen de la semana; hoy no cuentan (`useWeek`).
+- **24-dic (tarde):** cronómetro con avance continuo (`components/portal/Countdown.tsx`, `useSmoothLeft`) y final nuevo; series por tiempo con un solo camino (sin chulo a mano ni "Iniciar" por serie); en Mi plan el nombre del día va sobre el vídeo (`RoutineVideo` con `title`, clases `.rv-day`/`.rvd-*`; ya no existen `SelectedDay` ni `.pgh-sel`); "Tiempo entrenado" en `WeekSummary` y `WeekReport`. No volver a repetir el nombre del día en dos sitios de la misma pantalla.
+- Por revisar en iPhone: la barra de la hora sale clara y difuminada encima de la app; en el cronómetro se puso fondo oscuro (`html.fx-open`), falta confirmar que ayude.
 - `ficha_design.js` pasó 3 de 3 sola: la falla intermitente de hidratación no se reprodujo y sigue sin explicación.
 - Sin verificar: `all.sh` completo después de estos arreglos (correr antes de "fusiona"), iPhone real, y la hora de Bogotá del servidor en Vercel y Netlify.
 

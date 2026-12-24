@@ -241,7 +241,7 @@ function ItemRow({ n, item, clientId, letter, onRemove }: { n: number; item: Pla
       <div className="tp-item-top"><span className="rf-num">{n}</span><ExPic image={item.image} name={item.name} size={34} className="tp-pic" /><b>{letter !== undefined && <SsLetter k={letter} />}{item.name}</b>
         {onRemove && (ask
           ? <span className="tp-del-ask">¿Quitar? <button type="button" onClick={() => { setAsk(false); onRemove(); }}>Sí, quitar</button><button type="button" onClick={() => setAsk(false)}>No</button></span>
-          : <button type="button" className="tp-del" onClick={() => setAsk(true)} aria-label={`Quitar ${item.name} de este día`} title="Quitar de este día (solo este cliente)">×</button>)}
+          : <button type="button" className="tp-item-del" onClick={() => setAsk(true)} aria-label={`Quitar ${item.name} de este día`} title="Quitar de este día (solo este cliente)">×</button>)}
       </div>
       <CountMode n={n} timed={item.seconds != null} onChange={swapMode} />
       <div className="rf-grid four">
