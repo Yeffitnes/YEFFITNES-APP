@@ -1,6 +1,8 @@
 "use client";
 import { MUSCLES, muscleOf } from "@/lib/exmeta";
 import { SsIcon, ssName } from "@/components/Superset";
+import { DurationInput } from "./DurationInput";
+import { durText } from "@/lib/duration";
 type Ex = { id: string; name: string; muscle?: string | null; suggSets?: number | null; suggReps?: string | null; suggSeconds?: number | null };
 // Al armar una rutina los ejercicios salen agrupados por músculo (28-oct), en el orden estándar.
 function groups(exercises: Ex[]) {
@@ -17,7 +19,7 @@ export function RoutineForm({ exercises, items, onChange }: { exercises: Ex[]; i
   const rows = items.length ? items : [blank()];
   // Al elegir un ejercicio, la fila toma lo sugerido en el catálogo (series, repeticiones o tiempo, 0069), solo si el coach aún no
   // cambió los valores (siguen siendo los del estándar o los sugeridos del ejercicio anterior).
-  const defaults = (ex?: Ex): Partial<Item> => ex?.suggSeconds ? { sets: ex.suggSets ?? 3, work_seconds: ex.suggSeconds, reps: `${ex.suggSeconds} s` } : { sets: ex?.suggSets ?? 3, work_seconds: null, reps: ex?.suggReps ?? "15-20" };
+  const defaults = (ex?: Ex): Partial<Item> => ex?.suggSeconds ? { sets: ex.suggSets ?? 3, work_seconds: ex.suggSeconds, reps: durText(ex.suggSeconds) } : { sets: ex?.suggSets ?? 3, work_seconds: null, reps: ex?.suggReps ?? "15-20" };
   const pick = (it: Item, id: string): Partial<Item> => {
     const was = defaults(exercises.find((x) => x.id === it.exercise_id)), std = defaults();
     const same = (d: Partial<Item>) => it.sets === d.sets && it.reps === d.reps && (it.work_seconds ?? null) === (d.work_seconds ?? null);
@@ -46,11 +48,11 @@ export function RoutineForm({ exercises, items, onChange }: { exercises: Ex[]; i
               <option value="">Elige un ejercicio…</option>{groups(exercises).map(([g, list]) => <optgroup key={g} label={g}>{list.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</optgroup>)}
             </select>
           </div>
-          <CountMode n={i + 1} timed={it.work_seconds != null} onChange={(t) => set(i, t ? { work_seconds: 30, reps: "30 s" } : { work_seconds: null, reps: "15-20" })} />
+          <CountMode n={i + 1} timed={it.work_seconds != null} onChange={(t) => set(i, t ? { work_seconds: 30, reps: durText(30) } : { work_seconds: null, reps: "15-20" })} />
           <div className="rf-grid">
             <label>Series<input aria-label={`Series del ejercicio ${i + 1}`} type="number" inputMode="numeric" min={1} max={20} value={it.sets} onChange={(e) => set(i, { sets: Number(e.target.value) })} /></label>
             {it.work_seconds != null
-              ? <label>Tiempo (s)<input aria-label={`Segundos por serie del ejercicio ${i + 1}`} type="number" inputMode="numeric" min={5} max={3600} value={it.work_seconds || ""} onChange={(e) => { const v = e.target.value === "" ? 0 : Math.min(3600, Number(e.target.value)); set(i, { work_seconds: v, reps: `${v} s` }); }} /></label>
+              ? <label>Tiempo<DurationInput live label={`Tiempo por serie del ejercicio ${i + 1}`} seconds={it.work_seconds || null} onCommit={(v) => set(i, { work_seconds: v, reps: durText(v) })} /></label>
               : <label>Reps<input aria-label={`Repeticiones del ejercicio ${i + 1}`} value={it.reps} maxLength={15} onChange={(e) => set(i, { reps: e.target.value })} title="Un número (10) o un rango (8-12)." /></label>}
             {it.superset_next
               ? <label>Desc. (s)<input aria-label={`Descanso del ejercicio ${i + 1}: sin descanso, pasa al siguiente de la biserie`} value="0" disabled title="En la biserie se pasa directo al siguiente; el descanso es el del último." /></label>

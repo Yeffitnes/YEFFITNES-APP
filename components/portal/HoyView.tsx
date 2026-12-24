@@ -16,6 +16,7 @@ import { useOfflineSync } from "@/lib/offline";
 import { bestBefore, useRecords } from "@/lib/extras";
 import { HabitsCard, OfflineBanner, RecordPop, RestTimer, primeSound, type RecordHit, type Rest } from "./WorkoutExtras";
 import { TimedFocus } from "./FocusTimer";
+import { durText } from "@/lib/duration";
 import { localDate, useFinish, useLogs, useLogSet, useUnlogSet, useMe, useMyAnnouncements, useSwapExercise, useSwapOptions, useTrainingPlans, type PlanDay, type PlanItem, type SetLog, type SwapAlt, type SwapOptions, type WorkoutLog } from "@/lib/queries";
 import { useProfile } from "@/components/Providers";
 import { FeatureGate } from "@/components/FeatureGate";
@@ -321,7 +322,7 @@ function RepTip({ item, just }: { item: PlanItem; just: JustSaved | null }) {
 }
 // 0068: ejercicio por tiempo. Arriba un botón grande para iniciar el cronómetro desde la primera serie que falta; cada serie se
 // puede iniciar sola o marcar a mano con ✓ (guarda el tiempo del coach), y tocar ✓ otra vez la deshace.
-const secTxt = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} min` : `${s} s`);
+const secTxt = durText;
 function TimedSets({ cid, item, today, saved, locked, single, onFocus, onSaved }: { cid: string; item: PlanItem; today: string; saved: SetLog[]; locked: boolean; single: boolean; onFocus: (n: number) => void; onSaved: (n: number, secs: number) => void }) {
   const log = useLogSet(cid), unlog = useUnlogSet(cid), work = item.seconds!;
   const has = (n: number) => saved.find((s) => s.setNumber === n);

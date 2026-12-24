@@ -17,6 +17,12 @@ begin
     jsonb_build_object('exercise_id', e2, 'sets', 3, 'reps', '12', 'rest_seconds', 60)));
   select string_agg(coalesce(work_seconds::text,'-'), ',' order by position) into v from public.template_items where template_id = rt;
   if v is distinct from '45,-' then bad:=bad||' [rutina guardó '||coalesce(v,'nada')||']'; end if;
+  -- 0070: hasta 4 horas (cardio largo); más que eso se rechaza
+  perform public.save_routine(null, 'Cardio largo 0070', 'Cardio', 90, jsonb_build_array(jsonb_build_object('exercise_id', e1, 'sets', 1, 'reps', '2 h', 'work_seconds', 7200)));
+  begin
+    perform public.save_routine(null, 'Cardio eterno 0070', 'Cardio', 90, jsonb_build_array(jsonb_build_object('exercise_id', e1, 'sets', 1, 'reps', '5 h', 'work_seconds', 18000)));
+    bad:=bad||' [aceptó 5 horas]';
+  exception when check_violation then null; end;
   -- Tiempo fuera de rango: la base lo rechaza
   begin
     perform public.save_routine(rt, 'Core 0068', 'Fuerza', 20, jsonb_build_array(jsonb_build_object('exercise_id', e1, 'sets', 3, 'reps', '2 s', 'work_seconds', 2)));

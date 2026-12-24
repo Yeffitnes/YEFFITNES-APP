@@ -1,5 +1,7 @@
 "use client";
 import { CountMode } from "./RoutineForm";
+import { DurationInput } from "./DurationInput";
+import { durText } from "@/lib/duration";
 import { useVideoPick } from "@/components/ui/useVideoPick";
 import { Icon } from "@/components/ui/Icon";
 import { useRef, useState } from "react";
@@ -211,18 +213,17 @@ function ItemRow({ n, item, clientId, letter }: { n: number; item: PlanItem; cli
   return (
     <div className="tp-item">
       <div className="tp-item-top"><span className="rf-num">{n}</span><ExPic image={item.image} name={item.name} size={34} className="tp-pic" /><b>{letter !== undefined && <SsLetter k={letter} />}{item.name}</b></div>
-      <CountMode n={n} timed={item.seconds != null} onChange={(t) => put(t ? { seconds: 30, reps: "30 s", weight: null } : { seconds: null, reps: "15-20" })} />
+      <CountMode n={n} timed={item.seconds != null} onChange={(t) => put(t ? { seconds: 30, reps: durText(30), weight: null } : { seconds: null, reps: "15-20" })} />
       <div className="rf-grid four">
         <label>Series<input type="number" inputMode="numeric" min={1} max={20} defaultValue={item.sets} aria-label={`Series de ${item.name}`}
           onBlur={(e) => { const v = Math.round(Number(e.target.value)); if (v >= 1 && v <= 20 && v !== item.sets) put({ sets: v }); else e.target.value = String(item.sets); }} /></label>
         {item.seconds != null
-          ? <label>Tiempo (s)<input key="t" type="number" inputMode="numeric" min={5} max={3600} defaultValue={item.seconds} aria-label={`Segundos por serie de ${item.name}`}
-              onBlur={(e) => { const v = Math.round(Number(e.target.value)); if (v >= 5 && v <= 3600 && v !== item.seconds) put({ seconds: v, reps: `${v} s` }); else e.target.value = String(item.seconds); }} /></label>
+          ? <label className="span2">Tiempo<DurationInput label={`Tiempo por serie de ${item.name}`} seconds={item.seconds} onCommit={(v) => put({ seconds: v, reps: durText(v) })} /></label>
           : <label>Reps<input key="r" defaultValue={item.reps} maxLength={15} aria-label={`Repeticiones de ${item.name}`}
               onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== item.reps) put({ reps: v }); else e.target.value = item.reps; }} /></label>}
         <label>Desc. (s)<input type="number" inputMode="numeric" min={0} defaultValue={item.rest ?? ""} aria-label={`Descanso de ${item.name} en segundos`}
           onBlur={(e) => { const v = e.target.value === "" ? null : Math.round(Number(e.target.value)); if (v !== item.rest && (v === null || v >= 0)) put({ rest: v }); }} /></label>
-        {item.seconds != null ? <label>Peso kg<input disabled value="—" aria-label={`${item.name} es por tiempo: sin peso`} /></label> : <label>Peso kg<input type="number" inputMode="decimal" min={0} step={0.5} defaultValue={item.weight ?? ""} placeholder="—" aria-label={`Peso objetivo de ${item.name} en kilos`}
+        {item.seconds != null ? null : <label>Peso kg<input type="number" inputMode="decimal" min={0} step={0.5} defaultValue={item.weight ?? ""} placeholder="—" aria-label={`Peso objetivo de ${item.name} en kilos`}
           onBlur={(e) => { const v = e.target.value === "" ? null : Number(e.target.value); if (v !== item.weight && (v === null || v >= 0)) put({ weight: v }); }} /></label>}
       </div>
     </div>

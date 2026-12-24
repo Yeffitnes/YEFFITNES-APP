@@ -13,8 +13,9 @@ import { Icon } from "@/components/ui/Icon";
 import { ExPic } from "@/components/ExPic";
 import { beep, primeSound, tick } from "./WorkoutExtras";
 import { useWakeLock } from "@/lib/wakelock";
+import { clockText, durText } from "@/lib/duration";
 
-const fmt = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : String(s));
+const fmt = clockText;
 export const PREP = 5;
 
 function useNow(on: boolean) {
@@ -36,8 +37,8 @@ function Clock({ phase, left, total, paused }: { phase: Phase; left: number; tot
       </svg>
       <div className="fx-digits">
         <span className="fx-label">{label}</span>
-        {phase === "end" ? <span className="fx-num fx-ok"><Icon name="check" size={64} stroke={2.6} /></span> : <span className={`fx-num${left >= 60 ? " long" : ""}`}>{fmt(Math.max(0, left))}</span>}
-        {phase === "work" && <span className="fx-unit">{left >= 60 ? "min" : "segundos"}</span>}
+        {phase === "end" ? <span className="fx-num fx-ok"><Icon name="check" size={64} stroke={2.6} /></span> : <span className={`fx-num${left >= 3600 ? " xl" : left >= 60 ? " long" : ""}`}>{fmt(Math.max(0, left))}</span>}
+        {phase === "work" && <span className="fx-unit">{left >= 3600 ? "horas" : left >= 60 ? "minutos" : "segundos"}</span>}
       </div>
     </div>
   );
@@ -89,7 +90,7 @@ export function TimedFocus({ name, image, work, rest, sets, startSet, single, on
     if (rest && rest > 0) setSt({ ...st, phase: "rest", end: Date.now() + rest * 1000, total: rest, pausedLeft: null });
     else setSt({ phase: "prep", set: st.set + 1, end: Date.now() + PREP * 1000, total: PREP, pausedLeft: null });
   };
-  const caption = st.phase === "prep" ? `Empieza en ${Math.max(0, left)}` : st.phase === "work" ? `Meta: ${fmt(work)}${work >= 60 ? " min" : " s"}` : st.phase === "rest" ? `Sigue la serie ${st.set + 1} de ${sets}` : sets > 1 && !single ? "Ejercicio completo" : "Serie guardada";
+  const caption = st.phase === "prep" ? `Empieza en ${Math.max(0, left)}` : st.phase === "work" ? `Meta: ${durText(work)}` : st.phase === "rest" ? `Sigue la serie ${st.set + 1} de ${sets}` : sets > 1 && !single ? "Ejercicio completo" : "Serie guardada";
   return (
     <ToBody>
       <div className={`fx fx-${st.phase}`} role="dialog" aria-modal="true" aria-label={`Cronómetro: ${name}`}>

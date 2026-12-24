@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { useDeleteExercise, useExerciseUsage, useExercises, useSaveExercise, type Ex } from "@/lib/queries";
 import { DeleteConfirm } from "./DeleteConfirm";
 import { CountMode } from "./RoutineForm";
+import { DurationInput } from "./DurationInput";
+import { MAX_SECONDS, MIN_SECONDS, durText } from "@/lib/duration";
 import { useWorkspaceId } from "@/components/Providers";
 import { Modal, Skeleton } from "@/components/ui/Modal";
 import { CatalogTop } from "./CatalogTop";
@@ -57,7 +59,7 @@ export function ExercisesView() {
         <div key={e.id} className="ex-card" role="button" tabIndex={0} onClick={() => setEdit(e)} onKeyDown={(k) => k.key === "Enter" && setEdit(e)}>
           <div className={`ex-thumb${e.videoRef || e.image ? "" : " no-video"}${e.image ? " has-pic" : ""}`}><ExPic image={e.image} name={e.name} size={180} className="cover" />{e.videoRef ? <div className="ex-thumb-play"><svg viewBox="0 0 20 20"><path d="M6 4l11 6-11 6V4z" /></svg></div> : !e.image && <svg viewBox="0 0 24 24"><path d="M6 4l11 6-11 6V4z" /></svg>}</div>
           <div className="ex-body"><div className="ex-name">{e.name}</div><div className="ex-used">{e.used ? `Usado en ${e.used} ${e.used === 1 ? "rutina" : "rutinas"}` : "Sin usar aún"}</div>
-            <div className="ex-tags">{e.muscle && <span className="ex-tag">{e.muscle}</span>}{e.equipment && <span className="ex-tag">{e.equipment}</span>}{e.suggSeconds ? <span className="ex-tag time"><Icon name="clock" size={11} />Por tiempo · {e.suggSeconds} s</span> : null}{!!e.alts?.length && <span className="ex-tag alt" title="Sustitutos aprobados"><Icon name="swap" size={11} />{e.alts.length} {e.alts.length === 1 ? "sustituto" : "sustitutos"}</span>}</div>
+            <div className="ex-tags">{e.muscle && <span className="ex-tag">{e.muscle}</span>}{e.equipment && <span className="ex-tag">{e.equipment}</span>}{e.suggSeconds ? <span className="ex-tag time"><Icon name="clock" size={11} />Por tiempo · {durText(e.suggSeconds)}</span> : null}{!!e.alts?.length && <span className="ex-tag alt" title="Sustitutos aprobados"><Icon name="swap" size={11} />{e.alts.length} {e.alts.length === 1 ? "sustituto" : "sustitutos"}</span>}</div>
             <div className="ex-diff">{[1, 2, 3].map((n) => <span key={n} className={n <= e.difficulty ? "filled" : ""} />)}</div></div>
         </div>))}</div>
       {edit && <ExerciseModal ex={edit === "new" ? null : edit} onClose={() => setEdit(null)} />}
@@ -94,7 +96,7 @@ function ExerciseModal({ ex, onClose }: { ex: Ex | null; onClose: () => void }) 
   const save = useSaveExercise(useWorkspaceId()), del = useDeleteExercise(), all = useExercises().data ?? [];
   // Sustitutos (0044): hasta 2 ejercicios que el cliente puede usar si la máquina está ocupada. Sin la 0044 corrida, el campo no sale.
   const altsOn = all.some((e) => e.alts !== undefined), [alts, setAlts] = useState<string[]>(ex?.alts ?? []);
-  const [v, setV] = useState({ name: ex?.name ?? "", category: ex?.category ?? "other", muscle: ex?.muscle ?? "", equipment: ex?.equipment ?? "", difficulty: ex?.difficulty ?? 1, instructions: ex?.instructions ?? "", image: ex?.image ?? null as string | null, sets: ex ? (ex.suggSets ? String(ex.suggSets) : "") : "3", reps: ex ? ex.suggReps ?? "" : "15-20", secs: ex?.suggSeconds ? String(ex.suggSeconds) : "30", timed: !!ex?.suggSeconds });   // nuevo: el estándar de Yeff (22-nov)
+  const [v, setV] = useState({ name: ex?.name ?? "", category: ex?.category ?? "other", muscle: ex?.muscle ?? "", equipment: ex?.equipment ?? "", difficulty: ex?.difficulty ?? 1, instructions: ex?.instructions ?? "", image: ex?.image ?? null as string | null, sets: ex ? (ex.suggSets ? String(ex.suggSets) : "") : "3", reps: ex ? ex.suggReps ?? "" : "15-20", secs: ex?.suggSeconds ?? 30, timed: !!ex?.suggSeconds });   // nuevo: el estándar de Yeff (22-nov)
   const ws = useWorkspaceId(), [up, setUp] = useState(false);
   const uploaded = isBunnyRef(ex?.videoRef), [video, setVideo] = useState(() => initVideoSrc(uploaded ? null : ex?.videoRef, uploaded));
   const pickImg = async (f: File | null) => { if (!f) return; setErr(""); setUp(true); try { set({ image: await uploadExerciseImage(ws, f) }); } catch { setErr("No pudimos subir la imagen. Prueba con otra foto (JPG o PNG)."); } finally { setUp(false); } };
@@ -104,9 +106,9 @@ function ExerciseModal({ ex, onClose }: { ex: Ex | null; onClose: () => void }) 
     if (!v.name.trim()) return setErr("Escribe el nombre del ejercicio.");
     const vs = readVideoSrc(video, uploaded); if (vs.error) return setErr(vs.error);
     const ss = v.sets.trim() ? Number(v.sets) : null; if (ss != null && !(ss >= 1 && ss <= 10)) return setErr("Las series sugeridas van de 1 a 10.");
-    const timed = v.timed, sec = timed ? Number(v.secs) : null;
-    if (timed && !(sec! >= 5 && sec! <= 3600)) return setErr("El tiempo sugerido va de 5 segundos a 60 minutos (3600 s).");
-    setErr(""); save.mutate({ id: ex?.id, name: v.name.trim(), category: v.category, muscle: v.muscle.trim(), equipment: v.equipment.trim(), difficulty: v.difficulty, instructions: v.instructions.trim(), videoRef: vs.videoRef, file: vs.file, keepUploaded: vs.keepUploaded, image: v.image, suggSets: ss, suggReps: timed ? `${sec} s` : v.reps, suggSeconds: timed ? sec : ex?.suggSeconds ? null : undefined, alts: altsOn ? alts : undefined }, { onSuccess: onClose });
+    const timed = v.timed, sec = timed ? v.secs : null;
+    if (timed && !(sec! >= MIN_SECONDS && sec! <= MAX_SECONDS)) return setErr("El tiempo va de 5 segundos a 4 horas.");
+    setErr(""); save.mutate({ id: ex?.id, name: v.name.trim(), category: v.category, muscle: v.muscle.trim(), equipment: v.equipment.trim(), difficulty: v.difficulty, instructions: v.instructions.trim(), videoRef: vs.videoRef, file: vs.file, keepUploaded: vs.keepUploaded, image: v.image, suggSets: ss, suggReps: timed ? durText(sec!) : v.reps, suggSeconds: timed ? sec : ex?.suggSeconds ? null : undefined, alts: altsOn ? alts : undefined }, { onSuccess: onClose });
   };
   const F = (label: string, node: React.ReactNode) => <div className="modal-field"><label>{label}</label>{node}</div>;
   return (
@@ -129,7 +131,7 @@ function ExerciseModal({ ex, onClose }: { ex: Ex | null; onClose: () => void }) 
       <div className="modal-row2">
         {F("Series sugeridas", <input inputMode="numeric" value={v.sets} onChange={(e) => set({ sets: e.target.value.replace(/[^0-9]/g, "").slice(0, 2) })} placeholder="Ej. 3" />)}
         {v.timed
-          ? F("Tiempo por serie (s)", <input inputMode="numeric" value={v.secs} onChange={(e) => set({ secs: e.target.value.replace(/[^0-9]/g, "").slice(0, 4) })} placeholder="Ej. 30" aria-label="Segundos por serie" />)
+          ? F("Tiempo por serie", <DurationInput live label="Tiempo por serie" seconds={v.secs} onCommit={(n) => set({ secs: n })} />)
           : F("Repeticiones sugeridas", <input value={v.reps} maxLength={24} onChange={(e) => set({ reps: e.target.value })} placeholder="Ej. 8-12" />)}
       </div>
       <div className="modal-field"><label>Imagen del ejercicio</label>

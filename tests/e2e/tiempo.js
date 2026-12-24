@@ -19,7 +19,7 @@ const over = (p) => p.evaluate(() => document.documentElement.scrollWidth - inne
     await j.getByRole("button", { name: "Nuevo ejercicio" }).first().click(); const m = j.locator(".modal-box"); await m.waitFor();
     await m.getByPlaceholder("Ej. Press banca").fill("Plancha de prueba");
     await m.getByRole("radio", { name: /Tiempo/ }).click();
-    await m.getByLabel("Segundos por serie").fill("45");
+    await m.getByLabel("Tiempo por serie", { exact: true }).fill("45");
     if (await m.getByPlaceholder("Ej. 8-12").count()) throw new Error("sigue el campo de repeticiones");
     await m.screenshot({ path: `${S}/tiempo_crear_ejercicio.png` });
     await m.getByRole("button", { name: "Guardar", exact: true }).click(); await m.waitFor({ state: "detached", timeout: 6000 });
@@ -29,7 +29,7 @@ const over = (p) => p.evaluate(() => document.documentElement.scrollWidth - inne
     await j.getByRole("button", { name: "Nueva rutina" }).first().click(); await j.locator(".modal-box").waitFor();
     await j.getByLabel("Nombre", { exact: true }).fill("Core plancha");
     await j.getByLabel("Ejercicio 1", { exact: true }).selectOption({ label: "Plancha de prueba" });
-    const sec = await j.getByLabel("Segundos por serie del ejercicio 1").inputValue(); if (sec !== "45") throw new Error(`la fila no salió por tiempo: ${sec}`);
+    const sec = await j.getByLabel("Tiempo por serie del ejercicio 1", { exact: true }).inputValue(); if (sec !== "45") throw new Error(`la fila no salió por tiempo: ${sec}`);
     await j.getByRole("button", { name: "Cancelar" }).click(); return v;
   });
 
@@ -39,7 +39,7 @@ const over = (p) => p.evaluate(() => document.documentElement.scrollWidth - inne
     await j.getByLabel("Nombre", { exact: true }).fill("Core por tiempo");
     await j.getByLabel("Ejercicio 1", { exact: true }).selectOption({ label: ex });
     await j.getByRole("radio", { name: /Tiempo/ }).first().click();
-    const t = j.getByLabel("Segundos por serie del ejercicio 1"); await t.fill("40");
+    const t = j.getByLabel("Tiempo por serie del ejercicio 1", { exact: true }); await t.fill("40");
     if (await j.getByLabel("Repeticiones del ejercicio 1").count()) throw new Error("sigue el campo de repeticiones");
     await j.locator(".modal-box").screenshot({ path: `${S}/tiempo_editor.png` });
     await j.getByRole("button", { name: "Guardar", exact: true }).click(); await j.locator(".modal-box").waitFor({ state: "detached", timeout: 6000 });
@@ -50,8 +50,14 @@ const over = (p) => p.evaluate(() => document.documentElement.scrollWidth - inne
   await step("Ficha: el coach pasa un ejercicio del día de hoy a tiempo solo para la clienta", async () => {
     await j.goto(`${U}/coach/clientes/${CA}?tab=Entrenamiento`, { waitUntil: "networkidle" }); await j.waitForTimeout(1200);
     await j.locator(".tp-dayc .tp-item").first().getByRole("radio", { name: /Tiempo/ }).click(); await j.waitForTimeout(1200);
-    const v = sql(`select work_seconds||'|'||reps from plan_items where plan_day_id='${day}' order by position limit 1`);
+    let v = sql(`select work_seconds||'|'||reps from plan_items where plan_day_id='${day}' order by position limit 1`);
     if (v !== "30|30 s") throw new Error(`quedó ${v}`);
+    // 23-dic: en minutos (cardio largo): unidad "min", 20 → 1200 s
+    const item = j.locator(".tp-dayc .tp-item").first();
+    await item.getByRole("button", { name: /Cambiar a minutos/ }).click(); await j.waitForTimeout(300);
+    const inp = item.locator(".dur input"); await inp.fill("20"); await inp.press("Enter"); await j.waitForTimeout(1200);
+    v = sql(`select work_seconds||'|'||reps from plan_items where plan_day_id='${day}' order by position limit 1`);
+    if (v !== "1200|20 min") throw new Error(`en minutos quedó ${v}`);
     await j.locator(".tp-dayc .tp-item").first().screenshot({ path: `${S}/tiempo_ficha.png` }); return v;
   });
   // Para que la prueba sea corta: 2 series de 6 s con 3 s de descanso.
@@ -143,7 +149,9 @@ const over = (p) => p.evaluate(() => document.documentElement.scrollWidth - inne
     if (!/plan de entrenamiento/i.test(await h.locator(".pgh-eyebrow").innerText())) throw new Error("no dice Plan de entrenamiento");
     if ((await h.locator(".pgh-name").innerText()).trim() !== plan) throw new Error("sin el nombre del programa");
     const st = (await h.locator(".pgh-stats").innerText()).replace(/\n/g, " ");
-    if (!/días? de entreno/.test(st) || !/ejercicios por semana/.test(st) || !/minutos por semana/.test(st) || !/semana/.test(st) || (await h.locator(".pgh-stats > div").count()) !== 4) throw new Error(`datos: ${st}`);
+    if (!/días?/.test(st) || !/ejercicios/.test(st) || !/minutos/.test(st) || !/por semana/i.test(st) || (await h.locator(".pgh-stats > div").count()) !== 3) throw new Error(`datos: ${st}`);
+    if (/se repite/.test(await h.innerText())) throw new Error("sigue 'la misma semana se repite'");
+    const sh2 = await h.locator(".pgh-stats").evaluate((e) => e.getBoundingClientRect().height); if (sh2 > 80) throw new Error(`cuadros altos: ${sh2}px`);
     if (await c.locator(".card-day .dtl").count()) throw new Error("sigue la banda grande del día");
     await c.locator(".card-day .dmini-name").waitFor();
     const sh = await c.locator(".card-day .dmini").evaluate((e) => e.getBoundingClientRect().height); if (sh > 110) throw new Error(`cabecera del día alta: ${sh}px`);

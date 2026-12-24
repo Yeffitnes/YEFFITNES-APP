@@ -102,10 +102,13 @@ function DayCard({ day, weekday, isToday, onVideo, days, doneToday }: { day?: Pl
     <div className="card card-day">
       {/* 23-dic (pedido de Yeff): en Mi plan el día va en una línea sencilla (la banda grande queda solo en Hoy) para que se vean
           enseguida los ejercicios. */}
-      <div className="dmini">
-        <div className="dmini-top"><span className="dmini-n">{index > 0 ? `Día ${index} de ${total}` : ""}</span><span>{DAY_LONG[weekday - 1]}</span>{isToday && <em className={doneToday ? "done" : ""}>{doneToday ? "Hecho hoy" : "Hoy"}</em>}</div>
-        <h2 className="dmini-name">{day.name}</h2>
-        <div className="dmini-meta">{dayChips(day).join(" · ")}</div>
+      <div className={`dmini${isToday ? " today" : ""}`}>
+        {index > 0 && <span className="dmini-num" aria-hidden="true">{String(index).padStart(2, "0")}</span>}
+        <div className="dmini-txt">
+          <div className="dmini-top"><span>{index > 0 ? `Día ${index} de ${total} · ` : ""}{DAY_LONG[weekday - 1]}</span>{isToday && <em className={doneToday ? "done" : ""}>{doneToday ? "Hecho hoy" : "Hoy"}</em>}</div>
+          <h2 className="dmini-name">{day.name}</h2>
+          <div className="dmini-meta">{dayChips(day).map((c) => <span key={c}>{c}</span>)}</div>
+        </div>
       </div>
       {day.hasPersonalVideo || day.videoRef ? <RoutineVideo personal={day.hasPersonalVideo} label={day.name} poster={day.hasPersonalVideo ? day.poster : ytThumb(day.videoRef)} onWarm={() => (day.hasPersonalVideo ? prefetchPlay(`day=${day.id}`) : warmYoutube())} onOpen={() => setDv(day.hasPersonalVideo ? "personal" : "yt")} /> : <RoutineVideo locked label={day.name} />}
       {dv === "personal" && <BunnyModal param={`day=${day.id}&v=${day.videoId ?? ""}`} title={day.name} sub="Vídeo de Yeff" onClose={() => setDv(null)} />}
@@ -160,12 +163,14 @@ function ProgramHero({ plan, byDay, sel, wd, onSel, done }: { plan: TrainingPlan
     <section className="pgh" aria-label={`Plan de entrenamiento: ${plan.name}`}>
       <div className="pgh-eyebrow">Plan de entrenamiento</div>
       <h2 className="pgh-name">{plan.name}</h2>
-      <p className="pgh-sub">Desde el {since}{cycle > 1 ? <> · <b>semana {plan.week} de {cycle}</b> en curso</> : " · la misma semana se repite"}</p>
+      <p className="pgh-sub">Desde el {since}{cycle > 1 ? <> · <b>semana {plan.week} de {cycle}</b> en curso</> : null}</p>
+      {/* 23-dic: cuadros pequeños en una sola fila, como los del panel del coach en el computador. */}
       <div className="pgh-stats">
-        <div><b>{plan.days.length}</b><span>{plan.days.length === 1 ? "día de entreno" : "días de entreno"}</span></div>
-        <div><b>{exercises}</b><span>ejercicios por semana</span></div>
-        <div><b>{minutes ? `${minutes}′` : "—"}</b><span>minutos por semana</span></div>
-        <div><b>{cycle}</b><span>{cycle === 1 ? "semana que se repite" : "semanas distintas"}</span></div>
+        <div><b>{plan.days.length}</b><span>{plan.days.length === 1 ? "día" : "días"}</span></div>
+        <div><b>{exercises}</b><span>ejercicios</span></div>
+        <div><b>{minutes ? `${minutes}′` : "—"}</b><span>minutos</span></div>
+        {cycle > 1 && <div><b>{cycle}</b><span>semanas</span></div>}
+        <em className="pgh-per">por semana</em>
       </div>
       <div className="pgh-week" role="tablist" aria-label="Días de la semana">
         {DAY_SHORT.map((l, i) => { const d = byDay.get(i + 1), n = d ? dayIndex(plan.days, i + 1).index : 0, trained = done.has(dates[i]);

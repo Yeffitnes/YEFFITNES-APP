@@ -1,4 +1,14 @@
 # CHANGELOG
+## 2026-12-23 (noche, 3) - Tiempo en minutos o segundos (hasta 4 h, 0070); cuadros del programa en una fila; cabecera del día en Mi plan
+Pedido de Cristian: el tiempo no puede ser solo en segundos (hay cardio de 30 min o 1 hora); Yeff lo debe poder ajustar por cliente como el peso; los cuadros de la tarjeta del programa en el cliente se ven grandes y en dos renglones; quitar "la misma semana se repite"; darle algo más de diseño a la cabecera del día en Mi plan.
+- **Minutos o segundos** (`components/coach/DurationInput.tsx`, `lib/duration.ts`): el campo de tiempo tiene al lado un botón "min"/"s" que cambia la unidad (convierte el número: 30 s ↔ 0.5 min). Está en Nuevo/Editar ejercicio, en el editor de rutina y en el día de cada cliente (ahí ocupa dos columnas y ya no sale el peso, que no aplica). Se guarda en segundos; se muestra como "45 s", "30 min", "1:30 min", "1 h 15 min". El cronómetro del cliente muestra horas si hace falta (1:00:00, más pequeño para que quepa).
+- **Ajuste por cliente:** ya existía desde la 0068 en la ficha (día del plan → el ejercicio → Tiempo); ahora también en minutos.
+- **Hasta 4 horas** (migración **0070**): el límite pasa de 60 min a 4 h en rutinas, planes y catálogo (y lo que aguantó el cliente, hasta 5 h).
+- **Tarjeta del programa (Mi plan):** los cuadros son pequeños y van en una sola fila (días, ejercicios, minutos y, si el plan tiene varias semanas, semanas) con "POR SEMANA" encima; se quitó "la misma semana se repite" (queda "Desde el 23 dic", y "semana 2 de 4 en curso" solo si el plan tiene varias semanas).
+- **Cabecera del día (Mi plan):** fondo claro con una línea roja a la izquierda, el número del día grande en rojo, "DÍA 1 DE 2 · MIÉRCOLES", "HOY" y los datos; sigue siendo baja.
+- Pruebas: `tests/e2e/tiempo.js` (en la ficha, "min" y 20 → 1200 s "20 min"; cuadros en una fila y sin "se repite") y `supabase/tests/rls_tiempo.sql` (acepta 2 h, rechaza 5 h).
+Revertir: `git revert` de este commit; la 0070 se revierte volviendo a los límites anteriores (ver su encabezado).
+
 ## 2026-12-23 (noche, 2) - Mi plan: la tarjeta del programa igual a la del coach y el día sin la banda grande
 Pedido de Yeff (por Cristian): le gusta la tarjeta "Plan de entrenamiento" de su panel y la quiere igual en el cliente; en Mi plan sobra la banda grande del día (la de "Hoy"), que ocupa espacio y aleja los ejercicios. En Hoy la banda se queda.
 - **Tarjeta del programa (Mi plan):** ahora es la misma del panel del coach: "PLAN DE ENTRENAMIENTO", el nombre, "Desde el 24 dic · semana 1 de 4 en curso" (o "la misma semana se repite") y los cuatro datos en cuadros: días de entreno, ejercicios por semana, minutos por semana (95′) y semanas (2 × 2 en celular), con los mismos colores y tamaños (`.pgh-*` copia de `.tp-hero` de `coach.css`). Debajo sigue la semana para elegir el día. Reemplaza la línea única del cambio anterior.
