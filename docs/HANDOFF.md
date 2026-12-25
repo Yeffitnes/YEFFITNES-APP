@@ -152,9 +152,11 @@ Lo lento al elegir un vídeo de cámara en iPhone es la **conversión del propio
 **24-dic (mañana): revisión de lo del 18 al 24-dic, hecha.** Diez arreglos (primera entrada de `CHANGELOG.md`) y migración **0071**. **Faltan por correr la 0070 y la 0071** en la base real. Prueba nueva: `tests/e2e/tiempo2.js`.
 - **24-dic (tarde):** cronómetro con avance continuo (`components/portal/Countdown.tsx`, `useSmoothLeft`) y final nuevo; series por tiempo con un solo camino (sin chulo a mano ni "Iniciar" por serie); en Mi plan el nombre del día va sobre el vídeo (`RoutineVideo` con `title`, clases `.rv-day`/`.rvd-*`; ya no existen `SelectedDay` ni `.pgh-sel`); "Tiempo entrenado" en `WeekSummary` y `WeekReport`. No volver a repetir el nombre del día en dos sitios de la misma pantalla.
 - **24-dic (noche):** retomar el cronómetro (`lib/livework.ts`: `yf.timer.<cliente>` y `yf.wk.<cliente>` en localStorage; `resumePlan` decide si sigue solo o pregunta), avisos a la mitad y a 1 min, y `WorkoutRecap` al terminar. OJO: `lib/session.ts` es el inicio de sesión del servidor, no tiene que ver. Prueba: `tests/e2e/cierre.js`.
+- **25-dic:** pantalla encendida con un solo permiso compartido (`lib/wakelock.ts`; en iPhone instalada, desde iOS 18.4) y revisión de diseño de todas las pantallas. Prueba: `tests/e2e/despierto.js`.
 - Por revisar en iPhone: la barra de la hora sale clara y difuminada encima de la app; en el cronómetro se puso fondo oscuro (`html.fx-open`), falta confirmar que ayude.
 - `ficha_design.js` pasó 3 de 3 sola: la falla intermitente de hidratación no se reprodujo y sigue sin explicación.
-- Sin verificar: `all.sh` completo después de estos arreglos (correr antes de "fusiona"), iPhone real, y la hora de Bogotá del servidor en Vercel y Netlify.
+- **25-dic: `all.sh` completo, corrido.** Todo bien salvo dos: `cramped.js` (área de toque de un enlace, corregida) y `cat_video.js` (la prueba no esperaba a la ventana, corregida); las dos se repitieron solas y pasan. Volver a correrlo antes de "fusiona" si hay más cambios.
+- Sin verificar: iPhone real, y la hora de Bogotá del servidor en Vercel y Netlify.
 
 **23-dic (noche), cambio de chat. LO MÁS NUEVO:**
 - **Producción:** `main` sigue siendo la fusión del 15-nov. Todo lo del 18 al 23-dic está solo en `bloque-hoy` (Vercel). Cristian NO ha dicho "fusiona".

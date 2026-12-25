@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useActiveInView } from "@/lib/activeInView";
 import { usePathname } from "next/navigation";
 import { useUnread } from "@/lib/messages";
 const I = {
@@ -43,7 +44,7 @@ export function SideNav({ clientCount }: { clientCount: number }) {
   );
 }
 export function MobileNav() {
-  const path = usePathname(), unread = useUnread().data ?? 0;
+  const path = usePathname(), unread = useUnread().data ?? 0, row = useActiveInView<HTMLElement>(path);
   const L = [["/coach", "Dashboard"], ["/coach/revisar", "Revisar"], ["/coach/clientes", "Clientes"], ["/coach/catalogo/ejercicios", "Ejercicios"], ["/coach/catalogo/rutinas", "Rutinas"], ["/coach/catalogo/programas", "Programas"], ["/coach/mensajes", "Mensajes"], ["/coach/reportes", "Reportes"], ["/coach/habitos", "Hábitos"], ["/coach/agenda", "Agenda"], ["/coach/material", "Material"]];
-  return <nav className="mobile-nav">{L.map(([h, t]) => <Link key={h} href={h} prefetch className={(h === "/coach" ? path === h : path.startsWith(h)) ? "active" : ""}>{t}{t === "Mensajes" && unread > 0 ? ` (${unread})` : ""}</Link>)}</nav>;
+  return <nav ref={row} className="mobile-nav">{L.map(([h, t]) => <Link key={h} href={h} prefetch className={(h === "/coach" ? path === h : path.startsWith(h)) ? "active" : ""}>{t}{t === "Mensajes" && unread > 0 ? ` (${unread})` : ""}</Link>)}</nav>;
 }

@@ -54,7 +54,7 @@ export function RestTimer({ rest, onChange }: { rest: Rest | null; onChange: (r:
   useEffect(() => { setDone(false); if (!rest) return; setNow(Date.now()); const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, [rest]);
   // Mientras se ve, la página gana espacio abajo para que no tape lo último (p. ej. "Terminar entrenamiento").
   useEffect(() => { if (!rest) return; const c = dock ? "has-rest-dock" : "has-rest"; document.body.classList.add(c); return () => document.body.classList.remove(c); }, [rest, dock]);
-  useWakeLock(active && dock);
+  useWakeLock(active);
   const left = rest ? Math.min(rest.total, Math.ceil((rest.end - now) / 1000)) : 0;   // tope: al abrir, "now" puede ir atrasado (salía 1:01)
   useEffect(() => {
     if (!rest || left > 0 || fired.current === rest.end) return;

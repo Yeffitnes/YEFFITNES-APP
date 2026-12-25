@@ -40,7 +40,7 @@ export function HabitsBoard() {
                     : <button type="button" className="hb-nudge" disabled={nudge.isPending} onClick={() => nudge.mutate({ clientId: c.id, kind: "habits" })}><Icon name="bell" size={11} /> Recordarle</button>)}</th>
                   {active.map((d) => { const x = cells.get(d.id)!; return <td key={d.id} className={`hb-cell ${x.state}`}><b>{x.v}</b>{x.sub && <small>{x.sub}</small>}</td>; })}</tr>))}
               </tbody></table></div>)}
-          <p className="hb-legend"><i className="ok" /> cumple <i className="low" /> por debajo de su meta <i className="none" /> sin anotar. Toca un cliente para ver su historial o cambiar sus metas.</p>
+          <p className="hb-legend"><span><i className="ok" />cumple</span><span><i className="low" />por debajo de su meta</span><span><i className="none" />sin anotar</span><em>Toca un cliente para ver su historial o cambiar sus metas.</em></p>
         </div>
         <HabitSettings defs={defs.data?.defs ?? []} ready={!!defs.data?.ready} />
       </>}

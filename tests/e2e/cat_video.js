@@ -34,7 +34,7 @@ async function fakeBunny(p) {
     await step(`[${tag}] rutina: elegir "Subir desde el celular", escoger un vídeo y guardar; queda subido`, async () => {
       await j.goto(`${U}/coach/catalogo/rutinas`, { waitUntil: "networkidle" }); await j.waitForTimeout(800);
       const card = j.locator(".cat-row", { hasText: RNAME }).first(); await card.locator(".cat-row-head").click(); await card.getByRole("button", { name: "Editar", exact: true }).click();
-      if (!(await j.getByRole("radio", { name: "Enlace de YouTube" }).count())) throw new Error("no salen las dos opciones");
+      await j.getByRole("radio", { name: "Enlace de YouTube" }).waitFor({ timeout: 5000 });   // la ventana entra con animación
       await j.getByRole("radio", { name: "Subir desde el celular" }).click();
       await j.getByLabel(/Vídeo de la rutina.*elegir vídeo/).setInputFiles(MP4); await j.getByText("Listo para subir").waitFor({ timeout: 10000 });
       await j.screenshot({ path: `${S}/catvid_rutina_${tag}.png` });

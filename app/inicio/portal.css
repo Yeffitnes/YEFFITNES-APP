@@ -1858,3 +1858,14 @@ body.has-rest-dock .main{padding-bottom:440px}
   .rcp .fx-btn{height:46px}
   .fxr-num{font-size:44px;margin:4px 0}
 }
+
+/* 25-dic: revisión de diseño. Botones más fáciles de tocar en el celular (esfuerzo, horarios, comidas, enlaces) y aire entre el reporte y lo que sigue. */
+.qrow + .dash-grid{margin-top:14px}
+@media (max-width:640px){
+  .effort-row{grid-template-columns:repeat(5,1fr);gap:8px}
+  .effort-btn{height:44px;font-size:15px;border-radius:12px}
+  .slot{padding-top:12px;padding-bottom:12px}
+}
+.meal-check-btn,.card-link{position:relative}
+.meal-check-btn::before{content:'';position:absolute;inset:-12px}
+.card-link::before{content:'';position:absolute;inset:-12px 0}

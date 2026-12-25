@@ -1,5 +1,6 @@
 "use client";
 import { WeekSummary } from "@/components/WeekSummary";
+import { useActiveInView } from "@/lib/activeInView";
 import { ClientHabitGoals } from "./ClientHabitGoals";
 import { Icon } from "@/components/ui/Icon";
 import { useEffect, useRef, useState } from "react";
@@ -29,7 +30,7 @@ const SOON: Record<string, string> = {};
 export function ClientFicha({ id, tab: start }: { id: string; tab?: string }) {
   const { data, isPending } = useClients(), { data: plans } = usePlans();
   const [tab, setTab] = useState(start && TABS.includes(start) ? start : "Hoy");
-  const c = data?.find((x) => x.id === id);
+  const c = data?.find((x) => x.id === id), row = useActiveInView<HTMLDivElement>(`${tab}${!!c}`);
   if (isPending) return <Skeleton rows={3} />;
   if (!c) return <div><Link href="/coach/clientes" className="back-link"><Icon name="back" size={14} /> Volver a clientes</Link><div className="card"><p style={{ fontSize: 14 }}>No encontramos a este cliente.</p></div></div>;
   const since = new Date(c.createdAt).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" });
@@ -40,7 +41,7 @@ export function ClientFicha({ id, tab: start }: { id: string; tab?: string }) {
       <div className="ficha-header"><div className="ficha-avatar">{initials(c.name)}</div>
         <div style={{ minWidth: 0, flex: 1 }}><div className="ficha-name">{c.name}</div><div className="ficha-meta">Cliente desde {since} · {status}{c.heightCm ? ` · ${(c.heightCm / 100).toFixed(2).replace(".", ",")} m` : ""}{c.startWeight ? ` · empezó con ${String(c.startWeight).replace(".", ",")} kg` : ""}</div><PlanMonthLine c={c} /></div>
         <PlanPicker c={c} plans={plans ?? []} /></div>
-      <div className="tab-row">{TABS.map((t) => <button key={t} className={`tab-btn${tab === t ? " active" : ""}`} onClick={() => setTab(t)}>{t}</button>)}</div>
+      <div ref={row} className="tab-row">{TABS.map((t) => <button key={t} className={`tab-btn${tab === t ? " active" : ""}`} onClick={() => setTab(t)}>{t}</button>)}</div>
       {tab === "Hoy" ? <TodayCard clientId={c.id} first={c.name.split(" ")[0]} onGo={setTab} /> : tab === "Resumen" ? (
         <>
           <div className="mini-kpi-strip">

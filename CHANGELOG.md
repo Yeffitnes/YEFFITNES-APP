@@ -1,4 +1,12 @@
 # CHANGELOG
+## 2026-12-25 - El teléfono no se suspende con un reloj andando; revisión de diseño de todas las pantallas
+Pedido de Cristian.
+- **Pantalla encendida** (`lib/wakelock.ts`, rehecho): con el cronómetro, el descanso (grande o pequeño) y el temporizador. Un solo permiso para toda la app; si el teléfono lo niega o lo suelta, se vuelve a pedir cada 4 s y con cada toque. Antes, el descanso pequeño no lo pedía y un "no" del teléfono era definitivo. **Límite de Apple:** con la app en la pantalla de inicio, funciona desde iOS 18.4; el botón de bloqueo siempre apaga la pantalla.
+- **Cliente (celular):** los botones de esfuerzo del 1 al 10 van en dos filas y miden 44 px de alto (antes, 22-27 px de ancho); horarios de la agenda más altos; más área para tocar el círculo de las comidas y los enlaces; espacio entre "Reporte de hoy" y la tarjeta siguiente.
+- **Yeff:** "Revisar y enviar" y "Enviarle el resumen" con el ícono en la misma línea; "Avisar" y "Escribir" con la misma forma; en el celular, el nombre del ejercicio usa todo el ancho en el editor de rutina; la pestaña activa de la ficha y la del menú de arriba siempre quedan a la vista (`lib/activeInView.ts`); textos secundarios (`.card-meta`) al tamaño que tienen en el portal; leyenda de Hábitos sin partirse; "Entrenamientos anteriores" en dos líneas; Logros le habla a Yeff de su cliente ("Le falta...").
+- Prueba nueva: `tests/e2e/despierto.js` (en `all.sh`). No necesita migración.
+Revertir: `git revert` de este commit.
+
 ## 2026-12-24 (noche) - Retomar el cronómetro, avisos en series largas y resumen al terminar el entrenamiento
 Pedido de Cristian: las tres sugerencias.
 - **Retomar el cronómetro** (`lib/livework.ts`, `ResumeAsk` en `FocusTimer.tsx`, `HoyView.tsx`): si la app se cierra a mitad de una serie por tiempo, al volver a Hoy sigue ahí. Menos de 1 minuto cerrada, o si estaba en pausa: sigue sin preguntar. Más tiempo: "¿Seguiste entrenando?" → "Sí, ya voy en 22:30" (o "Sí, completé la serie"), "No, retomar desde 12:30" (queda en pausa) o "Descartar esta serie". No aparece si es otro día, si la serie ya está guardada o si el entrenamiento ya se terminó. Se guarda solo en ese teléfono.

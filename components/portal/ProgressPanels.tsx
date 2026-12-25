@@ -81,7 +81,7 @@ function Photos({ clientId, mine, photos }: { clientId: string; mine: boolean; p
   const frame = (p?: typeof ph[number]) => <div className="photo-frame">{p?.url ? <img src={p.url} alt={`Foto del ${day(p.date)}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: 12, color: "var(--text-faint)" }}>Sin foto</span>}{p && <div className="photo-frame-tag">{day(p.date)}</div>}</div>;
   return (
     <div className="card">
-      <div className="card-tag">Fotos de progreso</div><div className="card-title" style={{ fontSize: 16 }}>Antes / Después</div><div className="card-meta">Compara dos fechas cualquiera</div>
+      <div className="card-tag">Fotos de progreso</div><div className="card-title" style={{ fontSize: 16 }}>Antes / Después</div><div className="card-meta">Compara dos fechas</div>
       {photos.isPending ? <div className="sk" style={{ height: 180, marginTop: 14 }} /> : photos.isError ? <p role="alert" style={{ fontSize: 13.5, marginTop: 10 }}>No pudimos cargar las fotos. <button className="filter-chip" onClick={() => photos.refetch()}>Reintentar</button></p>
         : !ph.length ? <p style={{ fontSize: 13.5, color: "var(--text-dim)", margin: "12px 0", lineHeight: 1.6 }}>{mine ? "Aún no has subido fotos. Sube la primera para poder comparar tu cambio más adelante." : "El cliente aún no ha subido fotos."}</p> : (
           <>
