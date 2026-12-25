@@ -1,4 +1,11 @@
 # CHANGELOG
+## 2026-12-25 (tarde) - Encabezado del cliente en una sola fila; panel de Yeff sin rosado en computador
+Pedido de Cristian ("Hazlo").
+- **Cliente (celular y tablet):** mensajes y avisos pasan a la fila del logo, al lado de la foto (`.p-head` en `app/inicio/layout.tsx` y `portal.css`). La ventana de avisos se ancla al borde derecho y cabe desde 340 px. En computador queda como estaba.
+- **Yeff (computador):** botones principales, su foto, la foto de la ficha, el día de hoy en la agenda, filtros y botones de reproducir pasan de rosado a negro con brillo rojo, como en el celular (bloque al final de `coach.css`). Siguen en rojo las señales (puntos, contadores, rayita de la pestaña) y "Eliminar".
+- Prueba nueva: `tests/e2e/encabezado.js` (en `all.sh`). No necesita migración.
+Revertir: `git revert` de este commit.
+
 ## 2026-12-25 - El teléfono no se suspende con un reloj andando; revisión de diseño de todas las pantallas
 Pedido de Cristian.
 - **Pantalla encendida** (`lib/wakelock.ts`, rehecho): con el cronómetro, el descanso (grande o pequeño) y el temporizador. Un solo permiso para toda la app; si el teléfono lo niega o lo suelta, se vuelve a pedir cada 4 s y con cada toque. Antes, el descanso pequeño no lo pedía y un "no" del teléfono era definitivo. **Límite de Apple:** con la app en la pantalla de inicio, funciona desde iOS 18.4; el botón de bloqueo siempre apaga la pantalla.

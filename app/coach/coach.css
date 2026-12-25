@@ -1752,3 +1752,14 @@ html{scroll-behavior:smooth;}
 .wk-card .card-tag{white-space:nowrap}
 .wk-card .card-head .pd-btn{flex:none}
 @media (max-width:520px){.wk-card .card-head .pd-btn{width:100%;height:42px}}
+
+/* 25-dic (tarde, pedido de Cristian): en computador, los mismos acentos negros con brillo rojo que ya tenía el celular. Se quedan en
+   rojo solo las señales (puntos, contadores, la rayita de la pestaña) y lo que elimina. */
+.primary-btn,.modal-btn.primary,.filter-chip.active,.day-tab.active,.day-pill.active,.week-today-btn,.today-seen,.featured-toggle.active{background:radial-gradient(120% 220% at 0% 0%,rgba(247,37,75,.5),transparent 62%),var(--ink);border-color:var(--ink);color:#fff}
+.primary-btn,.modal-btn.primary{box-shadow:0 10px 22px -14px rgba(247,37,75,.8)}
+.ficha-avatar,.day-col.today .day-col-num,.activity-icon.strong,.video-manage-thumb .play,.ex-thumb-play,.routine-mini-thumb .play,.content-thumb .play{background:radial-gradient(120% 160% at 0% 0%,rgba(247,37,75,.6),transparent 62%),var(--ink);color:#fff}
+.side-coach .side-avatar{background:radial-gradient(120% 160% at 0% 0%,rgba(247,37,75,.6),transparent 62%),var(--ink);box-shadow:0 0 0 1.5px rgba(247,37,75,.6);color:#fff}
+.card-dark{background:radial-gradient(120% 160% at 0% 0%,rgba(247,37,75,.34),transparent 60%),radial-gradient(90% 140% at 100% 100%,rgba(205,177,112,.14),transparent 60%),var(--ink);border-color:var(--ink);color:#fff}
+.main .inbox-row.active{background:radial-gradient(120% 220% at 0% 0%,rgba(247,37,75,.45),transparent 62%),var(--ink);border-color:var(--ink);box-shadow:none}
+.main .inbox-row.active .inbox-name{color:#fff}
+.main .inbox-row.active .inbox-last{color:rgba(255,255,255,.65)}

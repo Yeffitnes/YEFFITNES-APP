@@ -1869,3 +1869,13 @@ body.has-rest-dock .main{padding-bottom:440px}
 .meal-check-btn,.card-link{position:relative}
 .meal-check-btn::before{content:'';position:absolute;inset:-12px}
 .card-link::before{content:'';position:absolute;inset:-12px 0}
+
+/* 25-dic (tarde): en el celular, mensajes y avisos van al lado de la foto, en la misma fila del logo (antes, en una segunda fila). */
+@media (min-width:1021px){.p-head > .m-logo{display:none}}
+@media (max-width:1020px){
+  .p-head{position:relative}
+  .p-head > .m-logo{display:block;margin:0 0 16px}
+  .p-head .actions-bar{position:absolute;top:0;right:50px;margin:0;min-height:38px}
+  .p-head .act-btn{height:38px}
+  .p-head .act-pop{right:-50px}
+}
