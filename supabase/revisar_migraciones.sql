@@ -1,5 +1,5 @@
 -- REVISAR MIGRACIONES (SOLO LECTURA: no cambia nada). Pegar completo en el SQL Editor de Supabase y tocar Run.
--- Archivo generado por supabase/generar_revision.py: no editar a mano. Cubre de la 0001 a la 0075 (1221 piezas).
+-- Archivo generado por supabase/generar_revision.py: no editar a mano. Cubre de la 0001 a la 0076 (1221 piezas).
 with esperado as (
   select split_part(l, '|', 1) as mig, split_part(l, '|', 2) as tipo, split_part(l, '|', 3) as clave, split_part(l, '|', 4) as huella
   from regexp_split_to_table($pz$0001|columna|clients.created_at|6c8356c8
@@ -1126,7 +1126,6 @@ with esperado as (
 0074|función|pain_client_targets(uuid)|88d4bd72
 0074|función|pain_coach_targets(uuid)|7fce91f5
 0074|función|report_pain(uuid,text,integer,text)|80e118c3
-0074|función|resolve_pain(uuid,uuid,text)|a0aafcb3
 0074|función|see_pain(uuid)|960933bf
 0074|permiso|anon no puede borrar en pain_reports|d41d8cd9
 0074|permiso|anon no puede cambiar en pain_reports|d41d8cd9
@@ -1222,7 +1221,8 @@ with esperado as (
 0075|tabla|payments|60894d9a
 0075|índice|client_billing_ws|c162b7f2
 0075|índice|payments_client|7dca7a7b
-0075|índice|payments_ws_day|46ac9627$pz$, '\s*\n') l
+0075|índice|payments_ws_day|46ac9627
+0076|función|resolve_pain(uuid,uuid,text)|c57f53cb$pz$, '\s*\n') l
 ), vivo as (
 select tipo, clave, substr(md5(regexp_replace(def, '\s+', '', 'g')), 1, 8) as huella from (
     select 'tabla' as tipo, c.relname::text as clave, 'rls=' || c.relrowsecurity as def from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')
@@ -1263,7 +1263,7 @@ select tipo, clave, substr(md5(regexp_replace(def, '\s+', '', 'g')), 1, 8) as hu
     case when p.mig is null and d.mig is null then 'CUBIERTA' when p.mal = p.total then 'NO' when p.mal > 0 then 'INCOMPLETA' when d.n = 0 then 'SIN DATOS' else 'SI' end as estado,
     concat_ws('. ', case when p.mig is null and d.mig is null then 'Una posterior reemplazó todo lo suyo' when p.mal > 0 then p.mal || ' de ' || p.total || ' piezas mal: ' || left(p.cuales, 900)
       when p.total > 0 then p.total || ' piezas bien' end, d.n || ' ' || d.texto) as detalle
-  from unnest(string_to_array('0001_foundation,0002_default_plans,0003_catalog,0004_save_routine_rpc,0005_training_plans,0006_workout_logs,0007_review_loop,0008_progress,0009_harden_client_writes,0010_plan_day_meta,0011_harden_progress,0012_agenda,0013_material,0014_announcements_notes,0015_daily_reports,0016_nutrition,0017_onboarding,0018_nutrition_days,0019_objective,0020_messages,0021_push,0022_routine_video,0023_reminders,0024_group_slots,0025_nutrition_checks_activity,0026_fix_client_slot_read,0027_reminders_fixed_times,0028_messages_board,0029_audio_messages,0030_discard_videos,0031_workout_comment_audio,0032_client_message_quota,0033_report_video_expiry,0034_access_request,0035_material_private_video,0036_nudges_activity_objective_video,0037_nudges_in_app,0038_start_point_feedback_plan_month,0039_exercise_images,0040_preset_exercises,0041_live_feedback_media_agenda_attention,0042_edit_once,0043_programs_snippets_habits_records,0044_exercise_alternatives,0045_more_preset_exercises,0046_fix_preset_images,0047_plan_change_push,0048_plan_expiry_notices,0049_weight_advice_decisions,0050_reps_advice,0051_plan_notice_day_before,0052_habit_settings,0053_week_summaries,0054_habit_nudges,0055_rutinas_base,0056_semanas,0057_video_catalogo,0058_solicitudes,0059_agenda_y_borrar_cliente,0060_avisos_reservas_coach,0061_estandar_ejercicios,0062_resumenes_por_enviar,0063_recordatorios_sesiones,0064_estandar_en_rutinas,0065_eliminar_ejercicio,0066_cambiar_plan_cliente,0067_biseries,0068_ejercicios_por_tiempo,0069_ejercicio_por_tiempo_sugerido,0070_tiempo_hasta_4_horas,0071_eliminar_ejercicio_biserie,0072_confirmar_sesion,0073_enlace_llamada,0074_me_duele,0075_pagos', ',')) m left join por p on p.mig = left(m, 4) left join datos d on d.mig = left(m, 4)
+  from unnest(string_to_array('0001_foundation,0002_default_plans,0003_catalog,0004_save_routine_rpc,0005_training_plans,0006_workout_logs,0007_review_loop,0008_progress,0009_harden_client_writes,0010_plan_day_meta,0011_harden_progress,0012_agenda,0013_material,0014_announcements_notes,0015_daily_reports,0016_nutrition,0017_onboarding,0018_nutrition_days,0019_objective,0020_messages,0021_push,0022_routine_video,0023_reminders,0024_group_slots,0025_nutrition_checks_activity,0026_fix_client_slot_read,0027_reminders_fixed_times,0028_messages_board,0029_audio_messages,0030_discard_videos,0031_workout_comment_audio,0032_client_message_quota,0033_report_video_expiry,0034_access_request,0035_material_private_video,0036_nudges_activity_objective_video,0037_nudges_in_app,0038_start_point_feedback_plan_month,0039_exercise_images,0040_preset_exercises,0041_live_feedback_media_agenda_attention,0042_edit_once,0043_programs_snippets_habits_records,0044_exercise_alternatives,0045_more_preset_exercises,0046_fix_preset_images,0047_plan_change_push,0048_plan_expiry_notices,0049_weight_advice_decisions,0050_reps_advice,0051_plan_notice_day_before,0052_habit_settings,0053_week_summaries,0054_habit_nudges,0055_rutinas_base,0056_semanas,0057_video_catalogo,0058_solicitudes,0059_agenda_y_borrar_cliente,0060_avisos_reservas_coach,0061_estandar_ejercicios,0062_resumenes_por_enviar,0063_recordatorios_sesiones,0064_estandar_en_rutinas,0065_eliminar_ejercicio,0066_cambiar_plan_cliente,0067_biseries,0068_ejercicios_por_tiempo,0069_ejercicio_por_tiempo_sugerido,0070_tiempo_hasta_4_horas,0071_eliminar_ejercicio_biserie,0072_confirmar_sesion,0073_enlace_llamada,0074_me_duele,0075_pagos,0076_responder_molestia', ',')) m left join por p on p.mig = left(m, 4) left join datos d on d.mig = left(m, 4)
 ), extra as (
   -- De una tabla ajena se nombra solo la tabla (no sus columnas), y se avisa si cualquiera podría leerla desde fuera.
   select count(*) as n, count(*) filter (where abierta) as abiertas, left(string_agg(tipo || ' ' || clave || case when abierta then ' (SIN PROTEGER)' else '' end, '; ' order by abierta desc, tipo, clave), 900) as cuales

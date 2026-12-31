@@ -1,4 +1,10 @@
 # CHANGELOG
+## 2026-12-31 (cierre) - Revisión completa de las cinco mejoras y arreglo 0076
+- **`all.sh`: 54 pruebas, 0 fallas** (38 y 16 en dos tandas: el entorno se reinició a la mitad). Aparte, con claves de prueba: `push.js`, `push_coach.js`, `plan_cron.js`, `habits_cron.js`, bien.
+- **Error encontrado y corregido (migración 0076):** responder una molestia solo con un mensaje, sin cambiar el ejercicio, fallaba en la base. Era intermitente (solo si era lo primero de esa conexión). Pruebas nuevas: `supabase/tests/rls_pain_msg.sql`, un paso en `duele.js` y otro en `push_coach.js` (avisos de "No puedo" y "Me duele").
+- Un solo archivo para Cristian: `correr_0072_a_0076.sql` (probado en una base en la 0071 y en una que ya corrió la 0072 a la 0075).
+Revertir: `git revert` de este commit.
+
 ## 2026-12-31 (5 de 5) - Control de pagos para Yeff
 Pedido de Cristian. **Necesita la migración 0075** (sin ella la sección avisa que falta y todo lo demás sigue igual). La app NO cobra: solo lleva la cuenta.
 - **Sección "Pagos"** (`/coach/pagos`, en el menú): recibido en el mes, por cobrar, vencen en 7 días, al día, y los pagos de cada mes. `components/coach/PaymentsView.tsx`, `PaymentModals.tsx`, `lib/billing.ts`.

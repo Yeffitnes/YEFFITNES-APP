@@ -78,7 +78,7 @@ Quien cambie claves, dominios, variables o tareas programadas debe **actualizar 
 - [x] **`0069_ejercicio_por_tiempo_sugerido.sql`** (corrida) (23-dic): `exercises.sugg_seconds` (crear un ejercicio por tiempo desde el catálogo). Una sola columna. Compatible con `main`.
 - [x] **`0070_tiempo_hasta_4_horas.sql`** (corrida) (23-dic): sube el límite del tiempo de 60 min a 4 h (cardio largo). Solo cambia límites. Compatible con `main`.
 - [x] **`0071_eliminar_ejercicio_biserie.sql`** (corrida) (24-dic): al eliminar un ejercicio que cerraba una biserie, suelta al de arriba. Correr después de la 0070. Sin ella, "Eliminar ejercicio" funciona pero puede dejar unidos dos ejercicios que no eran pareja. Compatible con `main`.
-- [ ] **`0072_confirmar_sesion.sql`**, **`0073_enlace_llamada.sql`**, **`0074_me_duele.sql`**, **`0075_pagos.sql`** (31-dic): en ese orden, o con el archivo combinado que se le envió a Cristian (`correr_0072_a_0075.sql`). Solo agregan; compatibles con `main`.
+- [ ] **`0072_confirmar_sesion.sql`**, **`0073_enlace_llamada.sql`**, **`0074_me_duele.sql`**, **`0075_pagos.sql`**, **`0076_responder_molestia.sql`** (31-dic): en ese orden, o con el archivo combinado que se le envió a Cristian (`correr_0072_a_0076.sql`). Solo agregan; compatibles con `main`.
 - **Estado (30-dic, consulta que corrió Cristian): las 71 corridas y completas, hasta la 0071.** Para comprobar: `supabase/revisar_migraciones.sql`.
 
 ## 4. Bunny Stream

@@ -59,6 +59,14 @@ begin
   -- de repeticiones a tiempo: usa lo sugerido del nuevo
   r1 := public.report_pain(i2, 'cadera', 2, null); perform pg_temp.as_user(jeff); perform public.resolve_pain(r1, et, null); perform pg_temp.reset();
   if (select reps || work_seconds from plan_items where plan_day_id = d1 and position = 1) <> '1:30 min90' then bad := bad || ' [paso a tiempo: ' || (select reps || '/' || coalesce(work_seconds::text, '-') from plan_items where plan_day_id = d1 and position = 1) || ']'; end if;
+  -- 0076: solo un mensaje, y solo atendido (no cambian el plan)
+  perform pg_temp.as_user(a); r1 := public.report_pain((select id from plan_items where plan_day_id = d2), 'hombro', 1, null); perform pg_temp.as_user(jeff);
+  if public.resolve_pain(r1, null, 'Baja el peso') <> 0 or (select status || coach_note || coalesce(changed_to, '-') from pain_reports where id = r1) is distinct from 'resolvedBaja el peso-' then null; end if;
+  if (select status || coach_note || coalesce(changed_to, '-') from pain_reports where id = r1) is distinct from 'resolvedBaja el peso-' then bad := bad || ' [solo mensaje]'; end if;
+  select count(*) into n from public.pain_client_targets(r1) where endpoint = 'https://test.push/pn-a'; if n <> 1 then bad := bad || ' [el mensaje no avisó]'; end if;
+  perform pg_temp.as_user(a); r1 := public.report_pain((select id from plan_items where plan_day_id = d2), 'hombro', 1, null); perform pg_temp.as_user(jeff); perform public.resolve_pain(r1, null, null);
+  if (select status from pain_reports where id = r1) <> 'resolved' then bad := bad || ' [solo atendido]'; end if;
+  select count(*) into n from public.pain_client_targets(r1); if n <> 0 then bad := bad || ' [atendido sin mensaje avisó]'; end if;
   -- retirar el propio
   perform pg_temp.as_user(a); r1 := public.report_pain((select id from plan_items where plan_day_id = d2), 'tobillo', 1, null); perform public.cancel_pain(r1); if (select status from pain_reports where id = r1) <> 'cancelled' then bad := bad || ' [no se pudo retirar]'; end if;
   perform pg_temp.reset(); delete from pain_reports; delete from training_plans where id = pl; delete from workout_logs where id = lid; delete from exercises where name like 'PN %'; delete from push_subscriptions where endpoint like 'https://test.push/pn-%';

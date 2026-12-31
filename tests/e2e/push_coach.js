@@ -51,4 +51,17 @@ const step = async (n, fn) => { try { console.log("OK  ", n, (await fn()) ?? "")
     if (cn !== "cancelled|true") throw new Error("cancelación: " + cn);
     return `rutas llamadas: ${calls.join(",")}`;
   });
+  // 31-dic (0072, 0074): "No puedo" y "Me duele" le avisan a Yeff; su respuesta, al cliente. El "Ahí estaré" no.
+  await step("'Ahí estaré' no notifica; 'No puedo' sí; 'Me duele' y la respuesta de Yeff también, una vez", async () => {
+    const CA = sql(`select id from clients where profile_id='00000000-0000-0000-0000-00000000000a'`), sl = sql(`insert into availability_slots (workspace_id, starts_at, kind) select id, now()+interval '21 hours', 'followup' from workspaces where slug='yeffitnes' returning id`).split("\n")[0];
+    const bk = sql(`insert into bookings (workspace_id, slot_id, client_id, booked_by) select workspace_id, '${sl}', '${CA}', 'coach' from availability_slots where id='${sl}' returning id`).split("\n")[0];
+    const c = await (await ctxFor(b, "camila", false)).newPage(); watch(c, "camila", errs); const hit = async (pg, path, fn) => { const [r] = await Promise.all([pg.waitForResponse((x) => x.url().includes(path)), fn()]); if (r.status() !== 200) throw new Error(`${path} ${r.status()}`); await pg.waitForTimeout(400); };
+    await c.goto(`${U}/inicio`, { waitUntil: "networkidle" }); await c.waitForTimeout(900); const pushed = () => sql(`select coalesce(client_reply_pushed,'-') from bookings where id='${bk}'`);
+    await hit(c, "/api/push/booking-answer", () => c.getByRole("button", { name: "Ahí estaré" }).click()); if (pushed() !== "-") throw new Error("notificó un sí");
+    await c.getByRole("button", { name: "Cambiar" }).click(); await c.getByRole("button", { name: "No puedo" }).click(); await hit(c, "/api/push/booking-answer", () => c.getByRole("button", { name: "Avisarle a Yeff" }).click()); if (pushed() !== "no") throw new Error("no notificó el no");
+    await c.locator(".exercise-list .ex-row").first().click(); await c.getByRole("button", { name: "Me duele", exact: true }).click(); await c.getByRole("button", { name: "Hombro" }).click(); await c.getByRole("button", { name: /Leve/ }).click(); await hit(c, "/api/push/pain", () => c.getByRole("button", { name: "Avisarle a Yeff" }).click());
+    if (sql(`select coach_notified_at is not null from pain_reports`) !== "t") throw new Error("la molestia no notificó");
+    const p = await (await ctxFor(b, "jeff", false)).newPage(); watch(p, "jeff-pc", errs); await p.goto(`${U}/coach`, { waitUntil: "networkidle" }); await p.locator("#molestias").getByRole("button", { name: "Atender" }).click(); await p.getByLabel(/Mensaje para/).fill("Baja el peso"); await hit(p, "/api/push/pain", () => p.getByRole("button", { name: "Enviar respuesta" }).click());
+    if (sql(`select client_notified_at is not null from pain_reports`) !== "t") throw new Error("la respuesta no notificó");
+  });
   console.log(errs.length ? errs.join("\n") : "Sin errores de consola ni de red"); await b.close(); process.exit(fails || errs.length ? 1 : 0); })();
