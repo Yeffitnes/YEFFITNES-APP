@@ -15,9 +15,9 @@ FOTO = open(R + "/tests/foto_base.sql").read().strip()
 PRE = "select count(*) from public.exercises where image ~ '^preset:[0-9]+-' and split_part(substr(image, 8), '-', 1)::int "
 DATOS = {
   "0002": ("select count(*) from public.plans", "planes"),
-  "0040": (PRE + "< 55", "ejercicios con imagen del primer grupo (eran 54)"),
-  "0045": (PRE + ">= 55", "ejercicios con imagen del segundo grupo (eran 89)"),
-  "0046": (PRE + ">= 55", "ejercicios con imagen del segundo grupo (eran 89)"),
+  "0040": (PRE + "< 55", "ejercicios con imagen del primer grupo (eran 54; Cristian los borró a propósito el 10-dic)"),
+  "0045": (PRE + ">= 55", "ejercicios con imagen del segundo grupo (eran 89; Cristian los borró a propósito el 10-dic)"),
+  "0046": (PRE + ">= 55", "ejercicios con imagen del segundo grupo (eran 89; Cristian los borró a propósito el 10-dic)"),
   "0055": ("select count(*) from public.routine_templates where name in ('Pecho y tríceps', 'Espalda y bíceps', 'Pierna completa', 'Funcional')", "de las 4 rutinas base (Yeff pudo borrarlas o cambiarles el nombre)"),
 }
 def foto(): return {tuple(l.split("|")[:2]): l.split("|")[2] for l in psql(inp="select concat_ws('|', tipo, clave, huella) from (" + FOTO + ") f;").splitlines()}
@@ -61,13 +61,17 @@ with esperado as (
       when p.total > 0 then p.total || ' piezas bien' end, d.n || ' ' || d.texto) as detalle
   from unnest(string_to_array('{",".join(migs)}', ',')) m left join por p on p.mig = left(m, 4) left join datos d on d.mig = left(m, 4)
 ), extra as (
-  select count(*) as n, left(string_agg(v.tipo || ' ' || v.clave, '; ' order by v.tipo, v.clave), 900) as cuales
-  from vivo v where v.tipo <> 'permiso' and not exists (select 1 from esperado e where e.tipo = v.tipo and e.clave = v.clave)
+  -- De una tabla ajena se nombra solo la tabla (no sus columnas), y se avisa si cualquiera podría leerla desde fuera.
+  select count(*) as n, count(*) filter (where abierta) as abiertas, left(string_agg(tipo || ' ' || clave || case when abierta then ' (SIN PROTEGER)' else '' end, '; ' order by abierta desc, tipo, clave), 900) as cuales
+  from (select v.tipo, v.clave, coalesce(v.tipo = 'tabla' and not c.relrowsecurity and (has_table_privilege('anon', c.oid, 'select') or has_table_privilege('authenticated', c.oid, 'select')), false) as abierta
+    from vivo v left join pg_class c on v.tipo = 'tabla' and c.relnamespace = 'public'::regnamespace and c.relname = v.clave
+    where v.tipo <> 'permiso' and not exists (select 1 from esperado e where e.tipo = v.tipo and e.clave = v.clave)
+      and not (v.tipo in ('columna', 'regla') and not exists (select 1 from esperado e where e.tipo = 'tabla' and e.clave = split_part(v.clave, '.', 1)))) z
 )
 select migracion, estado, detalle from (
-  select 0 as o, 'RESUMEN' as migracion, case when count(*) filter (where estado in ('NO', 'INCOMPLETA', 'SIN DATOS')) = 0 then 'TODO BIEN' else 'REVISAR' end as estado,
-    count(*) filter (where estado in ('SI', 'CUBIERTA')) || ' de ' || count(*) || ' bien' || coalesce('. Por mirar: ' || string_agg(num || ' ' || estado, ', ' order by num) filter (where estado in ('NO', 'INCOMPLETA', 'SIN DATOS')), '') as detalle from res
-  union all select 1, 'Cosas en la base que no vienen de las migraciones', case when n = 0 then 'NINGUNA' else n::text end, coalesce(cuales, '') from extra
+  select 0 as o, 'RESUMEN' as migracion, case when count(*) filter (where estado in ('NO', 'INCOMPLETA')) = 0 then 'TODO BIEN' else 'REVISAR' end as estado,
+    count(*) filter (where estado not in ('NO', 'INCOMPLETA')) || ' de ' || count(*) || ' bien' || coalesce('. Por mirar: ' || string_agg(num || ' ' || estado, ', ' order by num) filter (where estado in ('NO', 'INCOMPLETA')), '') as detalle from res
+  union all select 1, 'Cosas en la base que no vienen de las migraciones', case when n = 0 then 'NINGUNA' when abiertas > 0 then 'PROTEGER' else n::text end, coalesce(cuales, '') from extra
   union all select case when estado in ('SI', 'CUBIERTA') then 3 else 2 end, num || ' ' || nombre, estado, detalle from res
 ) t order by o, migracion;
 """

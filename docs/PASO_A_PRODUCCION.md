@@ -76,9 +76,9 @@ Quien cambie claves, dominios, variables o tareas programadas debe **actualizar 
 - [x] **`0067_biseries.sql`** (corrida) (18-dic): biseries en rutinas y planes (columna `superset_next`, y `save_routine`, `assign_day`, `copy_plan_week` y `portal_boot` la guardan, copian y envían). Sin ella, las rutinas se ven como antes y "Unir con el de abajo" no se guarda (en la ficha avisa que falta esta actualización; en el editor de rutina se guarda la rutina sin la biserie). Compatible con `main`.
 - [x] **`0068_ejercicios_por_tiempo.sql`** (corrida) (22-dic): ejercicios por tiempo (`work_seconds`, `set_logs.seconds`, `log_set` con `p_seconds`; recrea `save_routine`, `assign_day`, `copy_plan_week` y `portal_boot`). Correr después de la 0067. Sin ella todo se ve como antes y pasar un ejercicio a tiempo no se guarda. Compatible con `main`.
 - [x] **`0069_ejercicio_por_tiempo_sugerido.sql`** (corrida) (23-dic): `exercises.sugg_seconds` (crear un ejercicio por tiempo desde el catálogo). Una sola columna. Compatible con `main`.
-- [ ] **`0070_tiempo_hasta_4_horas.sql`** (23-dic): sube el límite del tiempo de 60 min a 4 h (cardio largo). Solo cambia límites. Compatible con `main`.
-- [ ] **`0071_eliminar_ejercicio_biserie.sql`** (24-dic): al eliminar un ejercicio que cerraba una biserie, suelta al de arriba. Correr después de la 0070. Sin ella, "Eliminar ejercicio" funciona pero puede dejar unidos dos ejercicios que no eran pareja. Compatible con `main`.
-- **Estado (23-dic, consulta que corrió Cristian): corridas hasta la 0069. Faltan la 0070 y la 0071.** Para comprobar: `supabase/revisar_migraciones.sql`.
+- [x] **`0070_tiempo_hasta_4_horas.sql`** (corrida) (23-dic): sube el límite del tiempo de 60 min a 4 h (cardio largo). Solo cambia límites. Compatible con `main`.
+- [x] **`0071_eliminar_ejercicio_biserie.sql`** (corrida) (24-dic): al eliminar un ejercicio que cerraba una biserie, suelta al de arriba. Correr después de la 0070. Sin ella, "Eliminar ejercicio" funciona pero puede dejar unidos dos ejercicios que no eran pareja. Compatible con `main`.
+- **Estado (30-dic, consulta que corrió Cristian): las 71 corridas y completas, hasta la 0071.** Para comprobar: `supabase/revisar_migraciones.sql`.
 
 ## 4. Bunny Stream
 - [ ] Crear cuenta y biblioteca; poner las variables en Netlify (y Vercel).

@@ -1,4 +1,10 @@
 # CHANGELOG
+## 2026-12-30 (noche) - Resultado de la revisión de migraciones: las 71 corridas; proteger las copias del 10-dic
+- **Resultado en la base real (consulta de Cristian, 30-dic):** las 71 migraciones están corridas y completas, 0070 y 0071 incluidas. Los ejercicios precargados (0040, 0045, 0046) no están porque Cristian los borró a propósito el 10-dic: **no volver a correr esas tres**.
+- **`supabase/proteger_respaldos.sql`** (nuevo, lo corre Cristian): cierra desde fuera las tablas `respaldo_20261210_*` sin tocar sus datos.
+- `revisar_migraciones.sql`: "SIN DATOS" ya no cuenta como problema; de las tablas ajenas muestra solo el nombre y avisa "SIN PROTEGER" si se podrían leer desde fuera.
+Revertir: `git revert` de este commit.
+
 ## 2026-12-30 - Revisión completa de migraciones; foto del cliente en negro en computador
 Pedido de Cristian.
 - **`supabase/revisar_migraciones.sql`** (rehecho, solo lectura): antes miraba 10 migraciones y solo si algo existía. Ahora compara la base real con las 71 migraciones, pieza por pieza, y dice por cada una SI, NO, INCOMPLETA o CUBIERTA (una posterior la reemplazó); también lista lo que haya en la base y no venga de una migración. Lo genera `supabase/generar_revision.py`: correrlo al crear una migración, no editar el `.sql` a mano.

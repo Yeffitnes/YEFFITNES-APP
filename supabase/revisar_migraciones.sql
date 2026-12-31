@@ -1103,9 +1103,9 @@ select tipo, clave, substr(md5(regexp_replace(def, '\s+', '', 'g')), 1, 8) as hu
   from cmp group by mig
 ), datos(mig, n, texto) as (values
   ('0002', (select count(*) from public.plans), 'planes'),
-  ('0040', (select count(*) from public.exercises where image ~ '^preset:[0-9]+-' and split_part(substr(image, 8), '-', 1)::int < 55), 'ejercicios con imagen del primer grupo (eran 54)'),
-  ('0045', (select count(*) from public.exercises where image ~ '^preset:[0-9]+-' and split_part(substr(image, 8), '-', 1)::int >= 55), 'ejercicios con imagen del segundo grupo (eran 89)'),
-  ('0046', (select count(*) from public.exercises where image ~ '^preset:[0-9]+-' and split_part(substr(image, 8), '-', 1)::int >= 55), 'ejercicios con imagen del segundo grupo (eran 89)'),
+  ('0040', (select count(*) from public.exercises where image ~ '^preset:[0-9]+-' and split_part(substr(image, 8), '-', 1)::int < 55), 'ejercicios con imagen del primer grupo (eran 54; Cristian los borró a propósito el 10-dic)'),
+  ('0045', (select count(*) from public.exercises where image ~ '^preset:[0-9]+-' and split_part(substr(image, 8), '-', 1)::int >= 55), 'ejercicios con imagen del segundo grupo (eran 89; Cristian los borró a propósito el 10-dic)'),
+  ('0046', (select count(*) from public.exercises where image ~ '^preset:[0-9]+-' and split_part(substr(image, 8), '-', 1)::int >= 55), 'ejercicios con imagen del segundo grupo (eran 89; Cristian los borró a propósito el 10-dic)'),
   ('0055', (select count(*) from public.routine_templates where name in ('Pecho y tríceps', 'Espalda y bíceps', 'Pierna completa', 'Funcional')), 'de las 4 rutinas base (Yeff pudo borrarlas o cambiarles el nombre)')
 ), res as (
   select left(m, 4) as num, substr(m, 6) as nombre,
@@ -1114,12 +1114,16 @@ select tipo, clave, substr(md5(regexp_replace(def, '\s+', '', 'g')), 1, 8) as hu
       when p.total > 0 then p.total || ' piezas bien' end, d.n || ' ' || d.texto) as detalle
   from unnest(string_to_array('0001_foundation,0002_default_plans,0003_catalog,0004_save_routine_rpc,0005_training_plans,0006_workout_logs,0007_review_loop,0008_progress,0009_harden_client_writes,0010_plan_day_meta,0011_harden_progress,0012_agenda,0013_material,0014_announcements_notes,0015_daily_reports,0016_nutrition,0017_onboarding,0018_nutrition_days,0019_objective,0020_messages,0021_push,0022_routine_video,0023_reminders,0024_group_slots,0025_nutrition_checks_activity,0026_fix_client_slot_read,0027_reminders_fixed_times,0028_messages_board,0029_audio_messages,0030_discard_videos,0031_workout_comment_audio,0032_client_message_quota,0033_report_video_expiry,0034_access_request,0035_material_private_video,0036_nudges_activity_objective_video,0037_nudges_in_app,0038_start_point_feedback_plan_month,0039_exercise_images,0040_preset_exercises,0041_live_feedback_media_agenda_attention,0042_edit_once,0043_programs_snippets_habits_records,0044_exercise_alternatives,0045_more_preset_exercises,0046_fix_preset_images,0047_plan_change_push,0048_plan_expiry_notices,0049_weight_advice_decisions,0050_reps_advice,0051_plan_notice_day_before,0052_habit_settings,0053_week_summaries,0054_habit_nudges,0055_rutinas_base,0056_semanas,0057_video_catalogo,0058_solicitudes,0059_agenda_y_borrar_cliente,0060_avisos_reservas_coach,0061_estandar_ejercicios,0062_resumenes_por_enviar,0063_recordatorios_sesiones,0064_estandar_en_rutinas,0065_eliminar_ejercicio,0066_cambiar_plan_cliente,0067_biseries,0068_ejercicios_por_tiempo,0069_ejercicio_por_tiempo_sugerido,0070_tiempo_hasta_4_horas,0071_eliminar_ejercicio_biserie', ',')) m left join por p on p.mig = left(m, 4) left join datos d on d.mig = left(m, 4)
 ), extra as (
-  select count(*) as n, left(string_agg(v.tipo || ' ' || v.clave, '; ' order by v.tipo, v.clave), 900) as cuales
-  from vivo v where v.tipo <> 'permiso' and not exists (select 1 from esperado e where e.tipo = v.tipo and e.clave = v.clave)
+  -- De una tabla ajena se nombra solo la tabla (no sus columnas), y se avisa si cualquiera podría leerla desde fuera.
+  select count(*) as n, count(*) filter (where abierta) as abiertas, left(string_agg(tipo || ' ' || clave || case when abierta then ' (SIN PROTEGER)' else '' end, '; ' order by abierta desc, tipo, clave), 900) as cuales
+  from (select v.tipo, v.clave, coalesce(v.tipo = 'tabla' and not c.relrowsecurity and (has_table_privilege('anon', c.oid, 'select') or has_table_privilege('authenticated', c.oid, 'select')), false) as abierta
+    from vivo v left join pg_class c on v.tipo = 'tabla' and c.relnamespace = 'public'::regnamespace and c.relname = v.clave
+    where v.tipo <> 'permiso' and not exists (select 1 from esperado e where e.tipo = v.tipo and e.clave = v.clave)
+      and not (v.tipo in ('columna', 'regla') and not exists (select 1 from esperado e where e.tipo = 'tabla' and e.clave = split_part(v.clave, '.', 1)))) z
 )
 select migracion, estado, detalle from (
-  select 0 as o, 'RESUMEN' as migracion, case when count(*) filter (where estado in ('NO', 'INCOMPLETA', 'SIN DATOS')) = 0 then 'TODO BIEN' else 'REVISAR' end as estado,
-    count(*) filter (where estado in ('SI', 'CUBIERTA')) || ' de ' || count(*) || ' bien' || coalesce('. Por mirar: ' || string_agg(num || ' ' || estado, ', ' order by num) filter (where estado in ('NO', 'INCOMPLETA', 'SIN DATOS')), '') as detalle from res
-  union all select 1, 'Cosas en la base que no vienen de las migraciones', case when n = 0 then 'NINGUNA' else n::text end, coalesce(cuales, '') from extra
+  select 0 as o, 'RESUMEN' as migracion, case when count(*) filter (where estado in ('NO', 'INCOMPLETA')) = 0 then 'TODO BIEN' else 'REVISAR' end as estado,
+    count(*) filter (where estado not in ('NO', 'INCOMPLETA')) || ' de ' || count(*) || ' bien' || coalesce('. Por mirar: ' || string_agg(num || ' ' || estado, ', ' order by num) filter (where estado in ('NO', 'INCOMPLETA')), '') as detalle from res
+  union all select 1, 'Cosas en la base que no vienen de las migraciones', case when n = 0 then 'NINGUNA' when abiertas > 0 then 'PROTEGER' else n::text end, coalesce(cuales, '') from extra
   union all select case when estado in ('SI', 'CUBIERTA') then 3 else 2 end, num || ' ' || nombre, estado, detalle from res
 ) t order by o, migracion;
