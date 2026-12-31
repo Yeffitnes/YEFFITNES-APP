@@ -45,7 +45,7 @@ const go = async (p, u) => { await p.goto(U + u, { waitUntil: "networkidle" }); 
     { id: "agenda", sel: ".sess-soon", level: "self", title: "Tu sesión, lo primero", say: "Si tienes sesión conmigo hoy o mañana, es lo primero que ves. Te aviso el día antes, esa mañana y 1 hora antes, y la agregas al calendario de tu celular." },
     { id: "resumen", text: "te envió el resumen de tu semana", title: "Resumen de cada semana", say: "Cada semana te mando un resumen con lo que lograste y cómo vas frente a la anterior, con mi comentario.", go: "resumen" },
     { id: "reporte", text: "Reporte de hoy", title: "Reporte diario", say: "Me cuentas cómo te fue y me mandas un vídeo corto de tu técnica. Yo lo reviso y te respondo." },
-    { id: "rutina", text: "Rutina de hoy", title: "Tu rutina con mi vídeo", say: "Tu rutina del día, armada para ti, con un vídeo mío explicándola. Series, repeticiones y el peso que te toca." },
+    { id: "rutina", sel: ".dtl", level: "self", title: "Tu rutina con mi vídeo", say: "Tu rutina del día, armada para ti, con un vídeo mío explicándola. Series, repeticiones y el peso que te toca." },
     { id: "ejercicio", sel: ".exercise-list > div:first-child", level: "self", title: "Anota cada serie", say: "Tocas un ejercicio y anotas repeticiones y peso, serie por serie. El descanso se cuenta solo.", go: "ejercicio" },
     { id: "sesion", text: "Próxima sesión", title: "Tus llamadas conmigo", say: "Tu próxima sesión conmigo, a la vista. La reservas tú desde la agenda." },
     { id: "nutricion", text: "Tu plan de hoy", title: "Nutrición del día", say: "Tus comidas de hoy. Las vas marcando y yo veo cómo vas." },
@@ -83,8 +83,8 @@ const go = async (p, u) => { await p.goto(U + u, { waitUntil: "networkidle" }); 
   await go(p, "/inicio/plan");
   out.push(await shoot(p, "plan", [
     { id: "semana", sel: ".mode-toggle", level: "self", title: "Entrenamiento y nutrición", say: "Tu plan completo: los días de la semana con su rutina y, en la otra pestaña, tu nutrición." },
-    { id: "dia", text: `${["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"][new Date().getDay()]} · hoy`, title: "Cada día, su rutina", say: "Cada ejercicio con series, repeticiones, descanso y el peso que te toca. Y el vídeo de la rutina." },
-    { id: "nivel", text: "Sobre este plan", title: "Tu nivel y la revisión", say: "En qué fase estás, tu nivel y por qué, y cuándo revisamos el plan. Nada de rutinas eternas." },
+    { id: "dia", sel: ".rv-day", level: "self", title: "Cada día, su rutina", say: "Cada ejercicio con series, repeticiones, descanso y el peso que te toca. Y el vídeo de la rutina." },
+    { id: "nivel", text: "Próxima revisión", title: "Tu nivel y la revisión", say: "En qué fase estás, tu nivel y por qué, y cuándo revisamos el plan. Nada de rutinas eternas." },
   ]));
   await p.getByRole("tab", { name: "Nutrición" }).click(); await p.waitForTimeout(1500);
   out.push(await shoot(p, "nutricion", [

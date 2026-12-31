@@ -98,6 +98,8 @@ export function HoyView() {
     : !day ? { kind: "rest", title: "", done: 0, total: 0 } : logToday?.completed ? { kind: "done", title: day.name, done: day.items.length, total: day.items.length } : { kind: "todo", title: day.name, done: exDone, total: day.items.length };
   return (
     <>
+      {/* 31-dic (pedido de Cristian): la sesión de hoy o de mañana, antes que todo. El 16-dic había quedado abajo, en "Para ti". */}
+      {cid && <SessionSoon cid={cid} />}
       <DayHero cid={cid} eyebrow={cap(new Date().toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" }))} first={first} sub={sub} features={me.data?.features ?? []}
         trainingToday={!!day && !!me.data?.features.includes("training")} trainingDone={!!logToday?.completed} hasPlan={!!plan && me.data?.status === "active"}>
       <div className="streak-strip">
@@ -118,7 +120,6 @@ export function HoyView() {
       <section id="para-ti" className="av-sec" aria-label="Avisos para ti">
       <div className="av-h">Para ti</div>
       <div className="qrows">
-      {cid && <SessionSoon cid={cid} />}
       <WhileAway cid={cid} plan={plan} logs={logList} today={today} />
       <FromCoach cid={cid} />
       {cid && <NewWeekSummary cid={cid} />}

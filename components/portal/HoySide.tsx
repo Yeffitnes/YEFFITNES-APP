@@ -10,7 +10,7 @@ import { useNow } from "@/lib/use-now";
 import { useProfile } from "@/components/Providers";
 import { FeatureGate } from "@/components/FeatureGate";
 import { KIND_LABEL } from "@/lib/queries";
-import { DAY3, hhmm } from "@/lib/dates";
+import { DAY3, dayIdx, hhmm } from "@/lib/dates";
 import { todayWeekday } from "@/lib/week";
 import { VideoModal, warmYoutube } from "./VideoModal";
 import { BunnyModal, prefetchPlay } from "@/components/ui/BunnyModal";
@@ -126,10 +126,10 @@ export function SessionSoon({ cid }: { cid: string }) {
   const when = live ? "Ahora" : k === 0 ? (mins <= 90 ? `En ${mins} min` : "Hoy") : "Mañana";
   return (
     <div className="sess-soon" role="status">
-      <span className="sess-soon-ic"><Icon name="calendar" size={18} /></span>
+      <span className="sess-soon-d" aria-hidden><small>{DAY3[dayIdx(d1)]}</small><b>{d1.getDate()}</b></span>
       <div className="sess-soon-txt">
-        <small>{live ? "Tu sesión con Yeff es ahora" : `${when} tienes sesión con Yeff`}</small>
-        <b>{hhmm(b.startsAt)} · {KIND_LABEL[b.kind] ?? "Sesión"} · {b.duration} min</b>
+        <b>{live ? "Tu sesión con Yeff es ahora" : `${when} tienes sesión con Yeff`}</b>
+        <span><strong>{hhmm(b.startsAt)}</strong> · {KIND_LABEL[b.kind] ?? "Sesión"} · {b.duration} min</span>
       </div>
       <div className="sess-soon-acts"><AddToCalendar s={b} label="Calendario" className="sess-soon-btn" /><Link href="/inicio/agenda" className="sess-soon-btn ghost">Ver</Link></div>
     </div>

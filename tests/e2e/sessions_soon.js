@@ -35,6 +35,7 @@ const step = async (n, fn) => { try { console.log("OK  ", n, (await fn()) ?? "")
   await step("Camila: arriba de Hoy, mañana tiene sesión con Yeff, con Calendario", async () => {
     await c.goto(`${U}/inicio`, { waitUntil: "networkidle" }); await c.locator(".sess-soon").waitFor({ timeout: 8000 }); await c.waitForTimeout(1500);
     const t = await c.locator(".sess-soon").evaluate((e) => [e.textContent, e.getBoundingClientRect().height, getComputedStyle(e).visibility, document.querySelectorAll(".sess-soon").length].join("|")); if (!/Mañana tienes sesión con Yeff/.test(t) || !/7:00/.test(t)) throw new Error(JSON.stringify(t));
+    const first = await c.evaluate(() => { const s = document.querySelector(".sess-soon").getBoundingClientRect(), h = [...document.querySelectorAll("h1")][0].getBoundingClientRect(); return s.bottom <= h.top && s.top < 200; }); if (!first) throw new Error("no es lo primero de Hoy");
     const href = await c.locator(".sess-soon a", { hasText: "Calendario" }).getAttribute("href"); if (!/^\/api\/ics\?/.test(href ?? "")) throw new Error(`enlace ${href}`);
     const r = await c.request.get(`${U}${href}`), body = await r.text();
     if (!/text\/calendar/.test(r.headers()["content-type"] ?? "") || !/TRIGGER:-P1D/.test(body) || !/TRIGGER:-PT1H/.test(body) || !/con Yeff/.test(body)) throw new Error(JSON.stringify(body.slice(0, 300)));

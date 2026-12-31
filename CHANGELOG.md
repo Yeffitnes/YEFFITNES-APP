@@ -1,4 +1,12 @@
 # CHANGELOG
+## 2026-12-31 - La sesión de mañana, lo primero de Hoy; landing revisada y al día
+Pedido de Cristian.
+- **Cliente:** si tiene sesión hoy o mañana, la tarjeta sale antes que todo en Hoy, más grande y con la fecha como hoja de calendario. Desde el 16-dic había quedado abajo, en "Para ti" (`HoyView.tsx`, `SessionSoon` en `HoySide.tsx`, final de `portal.css`).
+- **Landing:** se quitó "Más de 140 ejercicios" (el catálogo real tiene 39) y se rehicieron las capturas con el diseño actual. `tools/landing/capture.*`: si a la clienta de ejemplo le toca descanso, le pasa una rutina a hoy; puntos del recorrido corregidos.
+- Pruebas: `landing.js` (nueva, en `all.sh`) y un paso en `sessions_soon.js`. No necesita migración.
+- **Falta en la landing:** `NEXT_PUBLIC_YEFF_WHATSAPP` (comprobado el 31-dic en Vercel: los botones salen sin número) y fotos de Yeff.
+Revertir: `git revert` de este commit.
+
 ## 2026-12-30 (noche, 2) - Revisión completa antes de "fusiona"
 - **`all.sh`: 48 pruebas, 0 fallas.** Aparte, con claves de prueba: `push.js`, `push_coach.js`, `plan_cron.js`, `habits_cron.js` e `install_gate.js`, bien.
 - `push_coach.js` corregida: no contaba con la agenda guiada del 22-nov, que sale primero a quien no tiene sesiones. La app estaba bien.

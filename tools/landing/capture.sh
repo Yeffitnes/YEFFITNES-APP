@@ -9,6 +9,8 @@ set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"; E2E="$REPO/tests/e2e"
 (pg_ctlcluster 16 main start >/dev/null 2>&1 || true); sleep 1
 cd "$E2E"
+# Si hoy es día de descanso para la clienta de ejemplo, la rutina del lunes pasa a hoy (si no, la portada saldría sin rutina).
+(cd /tmp && runuser -u postgres -- psql -q -d e2e -c "with c as (select id from clients where profile_id='00000000-0000-0000-0000-00000000000a'), h as (select extract(isodow from now() at time zone 'America/Bogota')::int as d) update plan_days set weekday=(select d from h) where client_id=(select id from c) and weekday=1 and not exists (select 1 from plan_days x where x.client_id=(select id from c) and x.weekday=(select d from h))")
 ./postgrest pgrst.conf > pgrst.log 2>&1 & P1=$!
 node proxy.js > proxy.log 2>&1 & P2=$!
 (cd "$REPO" && PORT=3000 npx next start > "$E2E/next.log" 2>&1) & P3=$!

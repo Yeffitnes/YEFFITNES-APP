@@ -1,34 +1,34 @@
 {
  "width": 390,
- "capturedOn": "2026-11-23",
+ "capturedOn": "2026-12-31",
  "screens": [
   {
    "id": "hoy",
-   "height": 4014,
+   "height": 3832,
    "start": 0,
    "spots": [
     {
      "id": "dia",
      "x": 18,
-     "y": 126,
+     "y": 230,
      "w": 354,
-     "h": 347,
+     "h": 319,
      "title": "Tu día de un vistazo",
      "text": "Apenas abres la app ves qué te toca hoy: entrenar, nutrición, hábitos y reporte. Y tu racha de días cumpliendo."
     },
     {
      "id": "agenda",
      "x": 20,
-     "y": 493,
+     "y": 76,
      "w": 350,
-     "h": 110,
+     "h": 140,
      "title": "Tu sesión, lo primero",
      "text": "Si tienes sesión conmigo hoy o mañana, es lo primero que ves. Te aviso el día antes, esa mañana y 1 hora antes, y la agregas al calendario de tu celular."
     },
     {
      "id": "resumen",
      "x": 20,
-     "y": 625,
+     "y": 1983,
      "w": 350,
      "h": 261,
      "title": "Resumen de cada semana",
@@ -38,7 +38,7 @@
     {
      "id": "reporte",
      "x": 20,
-     "y": 969,
+     "y": 2335,
      "w": 350,
      "h": 63,
      "title": "Reporte diario",
@@ -46,17 +46,17 @@
     },
     {
      "id": "rutina",
-     "x": 20,
-     "y": 1050,
-     "w": 350,
-     "h": 1000,
+     "x": 39,
+     "y": 739,
+     "w": 312,
+     "h": 147,
      "title": "Tu rutina con mi vídeo",
      "text": "Tu rutina del día, armada para ti, con un vídeo mío explicándola. Series, repeticiones y el peso que te toca."
     },
     {
      "id": "ejercicio",
      "x": 39,
-     "y": 1386,
+     "y": 1219,
      "w": 312,
      "h": 66,
      "title": "Anota cada serie",
@@ -66,34 +66,34 @@
     {
      "id": "sesion",
      "x": 20,
-     "y": 2068,
+     "y": 2412,
      "w": 350,
-     "h": 231,
+     "h": 217,
      "title": "Tus llamadas conmigo",
      "text": "Tu próxima sesión conmigo, a la vista. La reservas tú desde la agenda."
     },
     {
      "id": "nutricion",
-     "x": 20,
-     "y": 2516,
-     "w": 350,
-     "h": 431,
+     "x": 22,
+     "y": 620,
+     "w": 109,
+     "h": 16,
      "title": "Nutrición del día",
      "text": "Tus comidas de hoy. Las vas marcando y yo veo cómo vas."
     },
     {
      "id": "habitos",
      "x": 20,
-     "y": 2965,
+     "y": 2846,
      "w": 350,
-     "h": 694,
+     "h": 631,
      "title": "Hábitos",
      "text": "Agua, pasos, sueño y lo que acordemos. Los anotas en segundos y te muestro tu promedio de la semana."
     },
     {
      "id": "progreso",
      "x": 20,
-     "y": 3677,
+     "y": 3495,
      "w": 350,
      "h": 253,
      "title": "Tu progreso",
@@ -101,10 +101,10 @@
     },
     {
      "id": "mensajes",
-     "x": 282,
-     "y": 76,
+     "x": 232,
+     "y": 22,
      "w": 40,
-     "h": 40,
+     "h": 38,
      "title": "Mensajes conmigo",
      "text": "Me dejas tus dudas con foto o vídeo y te respondo. Todo queda dentro de la app.",
      "go": "mensajes"
@@ -113,13 +113,13 @@
   },
   {
    "id": "ejercicio",
-   "height": 4414,
-   "start": 1296,
+   "height": 4473,
+   "start": 1120,
    "spots": [
     {
      "id": "series",
      "x": 39,
-     "y": 1386,
+     "y": 1210,
      "w": 312,
      "h": 383,
      "title": "Serie por serie",
@@ -129,13 +129,13 @@
   },
   {
    "id": "resumen",
-   "height": 3110,
+   "height": 2966,
    "start": 0,
    "spots": [
     {
      "id": "titulo",
      "x": 20,
-     "y": 197,
+     "y": 147,
      "w": 350,
      "h": 32,
      "title": "Tu semana en una página",
@@ -145,13 +145,13 @@
   },
   {
    "id": "mensajes",
-   "height": 1882,
+   "height": 1832,
    "start": 0,
    "spots": [
     {
      "id": "chat",
      "x": 20,
-     "y": 149,
+     "y": 99,
      "w": 350,
      "h": 32,
      "title": "Escríbeme",
@@ -160,7 +160,7 @@
     {
      "id": "respuestas",
      "x": 20,
-     "y": 288,
+     "y": 238,
      "w": 350,
      "h": 84,
      "title": "Mis respuestas",
@@ -170,13 +170,13 @@
   },
   {
    "id": "plan",
-   "height": 2032,
+   "height": 1999,
    "start": 0,
    "spots": [
     {
      "id": "semana",
      "x": 20,
-     "y": 248,
+     "y": 130,
      "w": 231,
      "h": 47,
      "title": "Entrenamiento y nutrición",
@@ -184,19 +184,19 @@
     },
     {
      "id": "dia",
-     "x": 20,
-     "y": 418,
-     "w": 350,
-     "h": 684,
+     "x": 39,
+     "y": 512,
+     "w": 312,
+     "h": 172,
      "title": "Cada día, su rutina",
      "text": "Cada ejercicio con series, repeticiones, descanso y el peso que te toca. Y el vídeo de la rutina."
     },
     {
      "id": "nivel",
      "x": 20,
-     "y": 1120,
+     "y": 1111,
      "w": 350,
-     "h": 472,
+     "h": 352,
      "title": "Tu nivel y la revisión",
      "text": "En qué fase estás, tu nivel y por qué, y cuándo revisamos el plan. Nada de rutinas eternas."
     }
@@ -204,13 +204,13 @@
   },
   {
    "id": "nutricion",
-   "height": 1341,
+   "height": 1223,
    "start": 0,
    "spots": [
     {
      "id": "comidas",
      "x": 20,
-     "y": 314,
+     "y": 196,
      "w": 350,
      "h": 515,
      "title": "Comida por comida",
@@ -219,7 +219,7 @@
     {
      "id": "macros",
      "x": 20,
-     "y": 847,
+     "y": 729,
      "w": 350,
      "h": 250,
      "title": "Tu objetivo diario",
@@ -229,24 +229,24 @@
   },
   {
    "id": "agenda",
-   "height": 1168,
+   "height": 1177,
    "start": 0,
    "spots": [
     {
      "id": "calendario",
      "x": 20,
-     "y": 425,
+     "y": 375,
      "w": 350,
-     "h": 232,
+     "h": 272,
      "title": "Mis horarios, en tiempo real",
      "text": "Publico mis horarios cada semana. Eliges el que te sirve y queda confirmado al instante."
     },
     {
      "id": "proximas",
      "x": 20,
-     "y": 902,
+     "y": 892,
      "w": 350,
-     "h": 182,
+     "h": 201,
      "title": "Tus sesiones",
      "text": "Tus llamadas reservadas, con alarma para que no se te pasen."
     }
@@ -254,13 +254,13 @@
   },
   {
    "id": "progreso",
-   "height": 7957,
+   "height": 7868,
    "start": 0,
    "spots": [
     {
      "id": "resumenes",
      "x": 20,
-     "y": 227,
+     "y": 177,
      "w": 350,
      "h": 335,
      "title": "Todas tus semanas",
@@ -269,7 +269,7 @@
     {
      "id": "tendencias",
      "x": 20,
-     "y": 1331,
+     "y": 1281,
      "w": 350,
      "h": 984,
      "title": "Semana a semana",
@@ -278,7 +278,7 @@
     {
      "id": "semana",
      "x": 20,
-     "y": 580,
+     "y": 530,
      "w": 350,
      "h": 735,
      "title": "Tu semana en números",
@@ -287,16 +287,16 @@
     {
      "id": "logros",
      "x": 20,
-     "y": 2333,
+     "y": 2283,
      "w": 350,
-     "h": 808,
+     "h": 769,
      "title": "Récords y logros",
      "text": "Cada récord que rompes queda aquí, con la fecha. Y medallas por rutinas completas."
     },
     {
      "id": "habitos",
      "x": 20,
-     "y": 3158,
+     "y": 3069,
      "w": 350,
      "h": 711,
      "title": "Constancia",
@@ -305,7 +305,7 @@
     {
      "id": "metrica",
      "x": 20,
-     "y": 4205,
+     "y": 4116,
      "w": 350,
      "h": 501,
      "title": "Peso y medidas",
@@ -315,13 +315,13 @@
   },
   {
    "id": "material",
-   "height": 2032,
+   "height": 1982,
    "start": 0,
    "spots": [
     {
      "id": "lista",
      "x": 20,
-     "y": 659,
+     "y": 609,
      "w": 350,
      "h": 310,
      "title": "Material educativo",

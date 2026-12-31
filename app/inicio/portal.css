@@ -1881,3 +1881,13 @@ body.has-rest-dock .main{padding-bottom:440px}
 }
 /* 30-dic: la foto del cliente en el menú de computador, también en negro con brillo rojo. */
 .sidebar .side-client .side-avatar{background:radial-gradient(120% 160% at 0% 0%,rgba(247,37,75,.6),transparent 62%),var(--ink);color:#fff}
+/* 31-dic: la sesión de hoy o de mañana es lo primero de Hoy: más grande, con la fecha como hoja de calendario. */
+.sess-soon{padding:14px;margin:0 0 14px;border-radius:22px;border-color:rgba(247,37,75,.6);box-shadow:0 16px 34px -18px rgba(247,37,75,.65)}
+.sess-soon-d{flex:none;width:50px;border-radius:13px;overflow:hidden;background:#fff;text-align:center;color:var(--ink)}
+.sess-soon-d small{display:block;padding:3px 0;font-size:11px;font-weight:700;letter-spacing:.06em;color:#fff;background:var(--accent)}
+.sess-soon-d b{display:block;font-size:22px;line-height:1;padding:6px 0 7px;font-weight:700}
+.sess-soon-txt b{margin:0;font-size:16.5px;line-height:1.25}
+.sess-soon-txt span{display:block;margin-top:4px;font-size:13.5px;line-height:1.35;color:rgba(255,255,255,.78)}
+.sess-soon-txt span strong{color:#fff}
+.sess-soon-btn{height:40px;padding:0 14px;font-size:13px}
+@media (max-width:420px){.sess-soon-acts{padding-left:0}.sess-soon-acts>*{flex:1}.sess-soon-acts .sess-soon-btn{justify-content:center}}
