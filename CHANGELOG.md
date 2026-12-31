@@ -1,4 +1,14 @@
 # CHANGELOG
+## 2026-12-31 (5 de 5) - Control de pagos para Yeff
+Pedido de Cristian. **Necesita la migración 0075** (sin ella la sección avisa que falta y todo lo demás sigue igual). La app NO cobra: solo lleva la cuenta.
+- **Sección "Pagos"** (`/coach/pagos`, en el menú): recibido en el mes, por cobrar, vencen en 7 días, al día, y los pagos de cada mes. `components/coach/PaymentsView.tsx`, `PaymentModals.tsx`, `lib/billing.ts`.
+- **Registrar un pago:** valor (recuerda el precio de cada cliente), medio, día, meses y nota; dice hasta cuándo queda el plan y lo renueva. Vencido cuenta desde hoy (regla del 12-nov); adelantado se suma al final y no pierde días. "Otra cosa" solo lo anota. Dos toques seguidos no crean dos pagos.
+- **Deshacer** devuelve la fecha del plan solo si nada la cambió después.
+- **Recordarle:** un mensaje de Yeff por el chat, ya escrito y editable, con cómo pagar (se guarda para la próxima).
+- También desde "Planes mensuales" del panel ("Sí pagó: registrar"), la cabecera de la ficha y su pestaña Resumen. Sigue existiendo renovar sin anotar el pago.
+- El cliente no ve nada de esto. Pruebas: `tests/e2e/pagos.js`, `supabase/tests/rls_pagos.sql`.
+Revertir: `git revert` de este commit; en la base, la cabecera de la 0075.
+
 ## 2026-12-31 (4 de 5) - Compartir un logro
 Pedido de Cristian. No necesita migración.
 - **Desde dónde:** el resumen al terminar el entrenamiento, el aviso de récord y cada marca en Progreso ("Tus récords y logros").

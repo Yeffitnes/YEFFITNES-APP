@@ -23,6 +23,9 @@ import { ThreadView } from "@/components/ui/ThreadView";
 import { hhmm } from "@/lib/dates";
 import { TodayCard } from "./TodayCard";
 import { CancelModal, type CancelTarget } from "./CancelModal";
+import { ClientPaymentsCard } from "./PaymentsView";
+import { PayModal } from "./PaymentModals";
+import { useBilling } from "@/lib/billing";
 import { useNow } from "@/lib/use-now";
 import { ProgressPanels } from "@/components/portal/ProgressPanels";
 const TABS = ["Hoy", "Resumen", "Entrenamiento", "Nutrición", "Progreso", "Mensajes", "Agenda", "Notas privadas"];
@@ -48,6 +51,7 @@ export function ClientFicha({ id, tab: start }: { id: string; tab?: string }) {
             <div className="mini-kpi"><div className="mini-kpi-label">Estado</div><div className="mini-kpi-val">{status}</div></div>
             <div className="mini-kpi"><div className="mini-kpi-label">Registro</div><div className="mini-kpi-val">{new Date(c.createdAt).toLocaleDateString("es", { day: "numeric", month: "short" })}</div></div>
           </div>
+          <ClientPaymentsCard c={c} />
           <WeekSummary clientId={c.id} first={c.name.split(" ")[0]} mode="coach" />
           <ClientHabitGoals clientId={c.id} first={c.name.split(" ")[0]} />
           <ObjectiveCard clientId={c.id} value={c.objective ?? ""} first={c.name.split(" ")[0]} hasVideo={!!c.objectiveVideo} videoId={c.objectiveVideoId ?? null} />
@@ -62,11 +66,12 @@ export function ClientFicha({ id, tab: start }: { id: string; tab?: string }) {
 // Asignar un plan activa al cliente (y le llega "Tu plan está activo"); "Sin plan" lo deja pendiente con todo bloqueado.
 // Mes de plan (0038): cuándo vence y botón para renovar otros 30 días.
 function PlanMonthLine({ c }: { c: ClientRow }) {
-  const renew = useRenewPlan(), m = c.status === "active" && c.planId ? planMonth(c.planSince) : null;
+  const [pay, setPay] = useState(false), ready = !!useBilling().data?.ready, renew = useRenewPlan(), m = c.status === "active" && c.planId ? planMonth(c.planSince) : null;
   if (!m) return null;
   return <div className={`plan-month${m.expired ? " expired" : m.soon ? " soon" : ""}`}>
-    <span>Plan del {shortDate(m.since)}{m.expired ? "" : ` · día ${m.day} de ${PLAN_DAYS}`} · {planMonthText(m)}</span>
-    {m.expired && <button type="button" disabled={renew.isPending} onClick={() => renew.mutate(c.id)}>{renew.isPending ? "Renovando…" : "Renovar 30 días"}</button>}
+    <span>Plan del {shortDate(m.since)}{m.expired || m.day < 1 ? "" : ` · día ${m.day} de ${PLAN_DAYS}`} · {planMonthText(m)}</span>
+    {m.expired && <button type="button" disabled={renew.isPending} onClick={() => (ready ? setPay(true) : renew.mutate(c.id))}>{renew.isPending ? "Renovando…" : ready ? "Registrar pago" : "Renovar 30 días"}</button>}
+    {pay && <PayModal c={c} onClose={() => setPay(false)} />}
   </div>;
 }
 function PlanPicker({ c, plans }: { c: ClientRow; plans: Plan[] }) {

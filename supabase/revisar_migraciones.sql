@@ -1,5 +1,5 @@
 -- REVISAR MIGRACIONES (SOLO LECTURA: no cambia nada). Pegar completo en el SQL Editor de Supabase y tocar Run.
--- Archivo generado por supabase/generar_revision.py: no editar a mano. Cubre de la 0001 a la 0074 (1156 piezas).
+-- Archivo generado por supabase/generar_revision.py: no editar a mano. Cubre de la 0001 a la 0075 (1221 piezas).
 with esperado as (
   select split_part(l, '|', 1) as mig, split_part(l, '|', 2) as tipo, split_part(l, '|', 3) as clave, split_part(l, '|', 4) as huella
   from regexp_split_to_table($pz$0001|columna|clients.created_at|6c8356c8
@@ -1157,7 +1157,72 @@ with esperado as (
 0074|tiempo real|pain_reports|d41d8cd9
 0074|índice|one_open_pain_per_item|6b271249
 0074|índice|pain_client|d8a068fd
-0074|índice|pain_ws_open|cf811197$pz$, '\s*\n') l
+0074|índice|pain_ws_open|cf811197
+0075|columna|client_billing.client_id|28b0ec78
+0075|columna|client_billing.price|a1fe8cc6
+0075|columna|client_billing.reminded_at|039799d9
+0075|columna|client_billing.updated_at|6c8356c8
+0075|columna|client_billing.workspace_id|28b0ec78
+0075|columna|coach_settings.pay_info|6e3c4457
+0075|columna|payments.amount|5e0a4147
+0075|columna|payments.client_id|28b0ec78
+0075|columna|payments.created_at|6c8356c8
+0075|columna|payments.id|28b0ec78
+0075|columna|payments.method|a01f6d88
+0075|columna|payments.months|4e3c291d
+0075|columna|payments.note|6e3c4457
+0075|columna|payments.paid_on|10c81426
+0075|columna|payments.plan_name|6e3c4457
+0075|columna|payments.since_after|a46ea2a9
+0075|columna|payments.since_before|a46ea2a9
+0075|columna|payments.voided_at|039799d9
+0075|columna|payments.workspace_id|28b0ec78
+0075|función|_coach_client(uuid)|e12363ae
+0075|función|mark_pay_reminded(uuid)|af4d33f1
+0075|función|register_payment(uuid,uuid,integer,text,date,integer,text)|f0fb5e4b
+0075|función|set_client_price(uuid,integer)|ceb3979c
+0075|función|set_pay_info(text)|8ad496e4
+0075|función|void_payment(uuid)|5916866f
+0075|permiso|anon no puede borrar en client_billing|d41d8cd9
+0075|permiso|anon no puede borrar en payments|d41d8cd9
+0075|permiso|anon no puede cambiar en client_billing|d41d8cd9
+0075|permiso|anon no puede cambiar en payments|d41d8cd9
+0075|permiso|anon no puede crear en client_billing|d41d8cd9
+0075|permiso|anon no puede crear en payments|d41d8cd9
+0075|permiso|anon no puede leer en client_billing|d41d8cd9
+0075|permiso|anon no puede leer en payments|d41d8cd9
+0075|permiso|anon sin acceso a _coach_client(uuid)|d41d8cd9
+0075|permiso|anon sin acceso a mark_pay_reminded(uuid)|d41d8cd9
+0075|permiso|anon sin acceso a register_payment(uuid,uuid,integer,text,date,integer,text)|d41d8cd9
+0075|permiso|anon sin acceso a set_client_price(uuid,integer)|d41d8cd9
+0075|permiso|anon sin acceso a set_pay_info(text)|d41d8cd9
+0075|permiso|anon sin acceso a void_payment(uuid)|d41d8cd9
+0075|permiso|authenticated no puede borrar en client_billing|d41d8cd9
+0075|permiso|authenticated no puede borrar en payments|d41d8cd9
+0075|permiso|authenticated no puede cambiar en client_billing|d41d8cd9
+0075|permiso|authenticated no puede cambiar en payments|d41d8cd9
+0075|permiso|authenticated no puede crear en client_billing|d41d8cd9
+0075|permiso|authenticated no puede crear en payments|d41d8cd9
+0075|permiso|authenticated sin acceso a _coach_client(uuid)|d41d8cd9
+0075|política|client_billing.bill_coach_read|09371a3e
+0075|política|payments.pay_coach_read|09371a3e
+0075|regla|client_billing.client_billing_client_id_fkey|9aa4afdd
+0075|regla|client_billing.client_billing_pkey|f1d66fe6
+0075|regla|client_billing.client_billing_price_check|6c7b4ec7
+0075|regla|client_billing.client_billing_workspace_id_fkey|514d425a
+0075|regla|coach_settings.coach_settings_pay_info_check|cf6c462e
+0075|regla|payments.payments_amount_check|f10b7d98
+0075|regla|payments.payments_client_id_fkey|9aa4afdd
+0075|regla|payments.payments_method_check|730a351f
+0075|regla|payments.payments_months_check|414e3b1c
+0075|regla|payments.payments_note_check|b0519fb7
+0075|regla|payments.payments_pkey|5a8251e6
+0075|regla|payments.payments_workspace_id_fkey|514d425a
+0075|tabla|client_billing|60894d9a
+0075|tabla|payments|60894d9a
+0075|índice|client_billing_ws|c162b7f2
+0075|índice|payments_client|7dca7a7b
+0075|índice|payments_ws_day|46ac9627$pz$, '\s*\n') l
 ), vivo as (
 select tipo, clave, substr(md5(regexp_replace(def, '\s+', '', 'g')), 1, 8) as huella from (
     select 'tabla' as tipo, c.relname::text as clave, 'rls=' || c.relrowsecurity as def from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')
@@ -1198,7 +1263,7 @@ select tipo, clave, substr(md5(regexp_replace(def, '\s+', '', 'g')), 1, 8) as hu
     case when p.mig is null and d.mig is null then 'CUBIERTA' when p.mal = p.total then 'NO' when p.mal > 0 then 'INCOMPLETA' when d.n = 0 then 'SIN DATOS' else 'SI' end as estado,
     concat_ws('. ', case when p.mig is null and d.mig is null then 'Una posterior reemplazó todo lo suyo' when p.mal > 0 then p.mal || ' de ' || p.total || ' piezas mal: ' || left(p.cuales, 900)
       when p.total > 0 then p.total || ' piezas bien' end, d.n || ' ' || d.texto) as detalle
-  from unnest(string_to_array('0001_foundation,0002_default_plans,0003_catalog,0004_save_routine_rpc,0005_training_plans,0006_workout_logs,0007_review_loop,0008_progress,0009_harden_client_writes,0010_plan_day_meta,0011_harden_progress,0012_agenda,0013_material,0014_announcements_notes,0015_daily_reports,0016_nutrition,0017_onboarding,0018_nutrition_days,0019_objective,0020_messages,0021_push,0022_routine_video,0023_reminders,0024_group_slots,0025_nutrition_checks_activity,0026_fix_client_slot_read,0027_reminders_fixed_times,0028_messages_board,0029_audio_messages,0030_discard_videos,0031_workout_comment_audio,0032_client_message_quota,0033_report_video_expiry,0034_access_request,0035_material_private_video,0036_nudges_activity_objective_video,0037_nudges_in_app,0038_start_point_feedback_plan_month,0039_exercise_images,0040_preset_exercises,0041_live_feedback_media_agenda_attention,0042_edit_once,0043_programs_snippets_habits_records,0044_exercise_alternatives,0045_more_preset_exercises,0046_fix_preset_images,0047_plan_change_push,0048_plan_expiry_notices,0049_weight_advice_decisions,0050_reps_advice,0051_plan_notice_day_before,0052_habit_settings,0053_week_summaries,0054_habit_nudges,0055_rutinas_base,0056_semanas,0057_video_catalogo,0058_solicitudes,0059_agenda_y_borrar_cliente,0060_avisos_reservas_coach,0061_estandar_ejercicios,0062_resumenes_por_enviar,0063_recordatorios_sesiones,0064_estandar_en_rutinas,0065_eliminar_ejercicio,0066_cambiar_plan_cliente,0067_biseries,0068_ejercicios_por_tiempo,0069_ejercicio_por_tiempo_sugerido,0070_tiempo_hasta_4_horas,0071_eliminar_ejercicio_biserie,0072_confirmar_sesion,0073_enlace_llamada,0074_me_duele', ',')) m left join por p on p.mig = left(m, 4) left join datos d on d.mig = left(m, 4)
+  from unnest(string_to_array('0001_foundation,0002_default_plans,0003_catalog,0004_save_routine_rpc,0005_training_plans,0006_workout_logs,0007_review_loop,0008_progress,0009_harden_client_writes,0010_plan_day_meta,0011_harden_progress,0012_agenda,0013_material,0014_announcements_notes,0015_daily_reports,0016_nutrition,0017_onboarding,0018_nutrition_days,0019_objective,0020_messages,0021_push,0022_routine_video,0023_reminders,0024_group_slots,0025_nutrition_checks_activity,0026_fix_client_slot_read,0027_reminders_fixed_times,0028_messages_board,0029_audio_messages,0030_discard_videos,0031_workout_comment_audio,0032_client_message_quota,0033_report_video_expiry,0034_access_request,0035_material_private_video,0036_nudges_activity_objective_video,0037_nudges_in_app,0038_start_point_feedback_plan_month,0039_exercise_images,0040_preset_exercises,0041_live_feedback_media_agenda_attention,0042_edit_once,0043_programs_snippets_habits_records,0044_exercise_alternatives,0045_more_preset_exercises,0046_fix_preset_images,0047_plan_change_push,0048_plan_expiry_notices,0049_weight_advice_decisions,0050_reps_advice,0051_plan_notice_day_before,0052_habit_settings,0053_week_summaries,0054_habit_nudges,0055_rutinas_base,0056_semanas,0057_video_catalogo,0058_solicitudes,0059_agenda_y_borrar_cliente,0060_avisos_reservas_coach,0061_estandar_ejercicios,0062_resumenes_por_enviar,0063_recordatorios_sesiones,0064_estandar_en_rutinas,0065_eliminar_ejercicio,0066_cambiar_plan_cliente,0067_biseries,0068_ejercicios_por_tiempo,0069_ejercicio_por_tiempo_sugerido,0070_tiempo_hasta_4_horas,0071_eliminar_ejercicio_biserie,0072_confirmar_sesion,0073_enlace_llamada,0074_me_duele,0075_pagos', ',')) m left join por p on p.mig = left(m, 4) left join datos d on d.mig = left(m, 4)
 ), extra as (
   -- De una tabla ajena se nombra solo la tabla (no sus columnas), y se avisa si cualquiera podría leerla desde fuera.
   select count(*) as n, count(*) filter (where abierta) as abiertas, left(string_agg(tipo || ' ' || clave || case when abierta then ' (SIN PROTEGER)' else '' end, '; ' order by abierta desc, tipo, clave), 900) as cuales

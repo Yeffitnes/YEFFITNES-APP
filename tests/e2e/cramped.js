@@ -2,7 +2,7 @@
 // principales del coach y del cliente. Nació del botón "Aceptar" de las sugerencias. Base recién creada.
 const { chromium, ctxFor } = require("./lib.js");
 const U = "http://localhost:3000";
-const ROUTES = { jeff: ["/coach", "/coach/revisar", "/coach/clientes", "/coach/agenda", "/coach/catalogo/ejercicios", "/coach/catalogo/rutinas", "/coach/catalogo/programas", "/coach/mensajes", "/coach/contenido"],
+const ROUTES = { jeff: ["/coach", "/coach/revisar", "/coach/clientes", "/coach/agenda", "/coach/catalogo/ejercicios", "/coach/catalogo/rutinas", "/coach/catalogo/programas", "/coach/mensajes", "/coach/pagos", "/coach/contenido"],
   camila: ["/inicio", "/inicio/plan", "/inicio/progreso", "/inicio/agenda", "/inicio/mensajes", "/inicio/material", "/inicio/perfil"] };
 (async () => { const b = await chromium.launch(); const out = [];
   const cid = process.env.CLIENT_ID; ROUTES.jeff.push(`/coach/clientes/${cid}`, `/coach/clientes/${cid}?tab=Entrenamiento`, `/coach/clientes/${cid}?tab=Nutrición`, `/coach/clientes/${cid}?tab=Progreso`);

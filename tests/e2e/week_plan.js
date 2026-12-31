@@ -36,10 +36,10 @@ let fails = 0; const step = async (n, fn) => { try { console.log("OK  ", n, (awa
     sql(`update clients set plan_since = ${hoy} - 30 where id = '${CID}'`);
     await step(`[${tag}] vence hoy: decide; cancelar pide confirmar; renovar cuenta 30 días`, async () => {
       const c = await panel(), t = (await c.innerText()).replace(/\n/g, " "); await c.screenshot({ path: `${S}/plan_d0_${tag}.png` });
-      if (!/Venció hoy/.test(t) || !/Sí pagó: renovar 30 días/.test(t) || !/No pagó: cancelar plan/.test(t)) throw new Error(t);
+      if (!/Venció hoy/.test(t) || !/Sí pagó: registrar/.test(t) || !/No pagó: cancelar plan/.test(t)) throw new Error(t);
       await c.getByRole("button", { name: /No pagó/ }).click(); await c.getByRole("button", { name: /Confirmar: se queda sin acceso/ }).waitFor();
       const still = sql(`select plan_id is not null from clients where id = '${CID}'`); if (still !== "t") throw new Error("se quitó sin confirmar");
-      await c.getByRole("button", { name: /Sí pagó/ }).click(); await j.waitForTimeout(1500);
+      await c.getByRole("button", { name: /Sí pagó/ }).click(); await j.getByRole("button", { name: "Renovar 30 días sin anotar el pago" }).click(); await j.waitForTimeout(1500);
       const since = sql(`select plan_since = ${hoy} from clients where id = '${CID}'`); if (since !== "t") throw new Error("no renovó");
       if (await j.locator("#planes").count()) throw new Error("sigue en el panel");
     });

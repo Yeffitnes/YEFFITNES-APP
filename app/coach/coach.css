@@ -1824,3 +1824,69 @@ html{scroll-behavior:smooth;}
 .pc-info{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:var(--text-dim)}
 .pc-card>.pc-more{display:flex}
 @media (max-width:760px){.pc-card .dsh-row{flex-wrap:wrap;row-gap:10px}.pc-card .dsh-row .dsh-main{flex:1 0 100%;align-items:flex-start}.pc-card .dsh-row .fu-acts{width:100%;padding-left:52px;justify-content:flex-start}}
+
+/* 31-dic (0075): pagos. */
+.py-hero{position:relative;overflow:hidden;margin:0 0 18px;padding:18px;border-radius:22px;color:#fff;background:radial-gradient(560px 300px at 0% 0%,rgba(247,37,75,.42),transparent 62%),radial-gradient(420px 240px at 100% 100%,rgba(205,177,112,.13),transparent 60%),var(--ink)}
+.py-month{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+.py-month b{min-width:138px;text-align:center;font-size:15px}
+.py-month button{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;cursor:pointer}
+.py-month button:disabled{opacity:.3;cursor:default}
+.py-month svg,.py-fold svg{stroke:currentColor}
+.py-k{font-size:13px;color:rgba(255,255,255,.7)}
+.py-total{font-family:var(--font-display),sans-serif;font-size:clamp(38px,11vw,58px);font-weight:700;letter-spacing:-.04em;line-height:1.05;overflow-wrap:anywhere}
+.py-n{margin:4px 0 0;font-size:13px;color:rgba(255,255,255,.7)}
+.py-tiles{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;margin-top:18px}
+.py-tiles>div{min-width:0;padding:12px;border-radius:15px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.py-tiles>.hot{border-color:rgba(247,37,75,.65)}
+.py-tiles small,.py-tiles span{display:block;font-size:11.5px;line-height:1.35;color:rgba(255,255,255,.68)}
+.py-tiles b{display:block;margin:3px 0 2px;font-family:var(--font-display),sans-serif;font-size:20px;letter-spacing:-.02em;overflow-wrap:anywhere}
+.py-card{margin-bottom:16px}
+.py-h{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-family:var(--font-display),sans-serif;font-size:17px;letter-spacing:-.01em}
+.py-h span,.py-fold span{padding:1px 9px;border-radius:999px;font-size:12px;font-weight:700;color:var(--text-dim);border:1px solid var(--line)}
+.py-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--line)}
+.py-h+.py-row{border-top:0}
+.py-who{flex:1 1 190px;min-width:0;display:flex;align-items:center;gap:11px;color:inherit;text-decoration:none}
+.py-who>span:last-child{min-width:0;display:grid}
+.py-who b{font-size:14.5px;overflow-wrap:anywhere;line-height:1.3}
+.py-who small{font-size:12.5px;color:var(--text-dim)}
+.py-row.due .py-who small:first-of-type{color:var(--accent);font-weight:700}
+.py-av{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;font-size:12px;font-weight:700;color:#fff;background:radial-gradient(120% 160% at 0% 0%,rgba(247,37,75,.5),transparent 62%),var(--ink)}
+.py-price{flex:none;display:grid;justify-items:end;min-height:40px;align-content:center;padding:0 4px;border:0;background:none;font:inherit;font-size:14.5px;font-weight:700;color:var(--text);cursor:pointer}
+.py-price small{font-size:11.5px;font-weight:500;color:var(--text-dim)}
+.py-price.none{font-size:13px;color:var(--text-dim);text-decoration:underline;text-underline-offset:3px}
+.py-edit{display:flex;align-items:center;gap:4px;height:42px;padding:0 11px;border-radius:12px;border:1px solid var(--accent);background:#fff}
+.py-edit i{font-style:normal;color:var(--text-dim)}
+.py-edit input{width:92px;border:0;outline:0;background:none;font:inherit;font-size:16px;font-weight:700;color:var(--text)}
+.py-acts{display:flex;gap:8px}
+.py-acts .pd-btn,.py-sure .pd-btn{height:42px;padding:0 15px;border-radius:12px;font-size:13px}
+.py-fold{display:flex;align-items:center;gap:9px;width:100%;min-height:36px;padding:0;border:0;background:none;font:inherit;font-size:16px;color:var(--text);text-align:left;cursor:pointer}
+.py-fold svg{margin-left:auto}
+.py-pay{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
+.py-h+.py-pay{border-top:0}
+.py-day{flex:none;width:34px;display:grid;justify-items:center;line-height:1.15}
+.py-day b{font-size:16px}
+.py-day small{font-size:11px;color:var(--text-dim)}
+.py-info{flex:1 1 130px;min-width:0;display:grid}
+.py-info b{font-size:14px;overflow-wrap:anywhere}
+.py-info small{font-size:12.5px;line-height:1.4;color:var(--text-dim);overflow-wrap:anywhere}
+.py-amt{font-weight:700;font-size:14.5px;white-space:nowrap}
+.py-undo,.py-skip{min-height:36px;padding:0 2px;border:0;background:none;font:inherit;font-size:12.5px;font-weight:600;color:var(--text-dim);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.py-skip{display:block;margin:12px auto 0}
+.py-sure{display:flex;gap:6px}
+.py-empty{margin:8px 0 0;font-size:13.5px;color:var(--text-dim)}
+.py-chead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:6px}
+.py-sub{margin:0;font-size:13px;color:var(--text-dim)}
+.py-chead~.py-acts{margin-top:14px}
+.py-money{display:flex;align-items:center;gap:8px;height:58px;padding:0 15px;border-radius:14px;border:1px solid var(--line);background:#fff}
+.py-money:focus-within{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.py-money span{font-size:21px;font-weight:700;color:var(--text-dim)}
+.modal-field .py-money input{flex:1;min-width:0;width:auto;height:auto;padding:0;border:0;outline:0;box-shadow:none;background:none;font-family:var(--font-display),sans-serif;font-size:27px;font-weight:700;letter-spacing:-.02em;color:var(--text)}
+.py-money em{font-style:normal;font-size:12px;color:var(--text-dim)}
+.py-lbl{margin:14px 0 8px;font-size:12px;font-weight:600;color:var(--text-dim)}
+.py-chips{display:flex;flex-wrap:wrap;gap:7px}
+.py-chips button{min-height:40px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:#fff;font:inherit;font-size:13.5px;font-weight:600;color:var(--text);cursor:pointer}
+.py-chips button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.py-ends{margin:14px 0 0;padding:11px 13px;border-radius:12px;font-size:13.5px;line-height:1.45;background:#F6F7FA}
+.py-msg{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);font:inherit;font-size:16px;line-height:1.45;resize:vertical;color:var(--text);background:#fff}
+@media (max-width:560px){.py-row .py-acts{width:100%}.py-row .py-acts .pd-btn,.py-chead~.py-acts .pd-btn{flex:1}.py-tiles{grid-template-columns:1fr 1fr}.py-tiles>div:first-child{grid-column:1 / -1}}
+@media (max-width:560px){.py-undo{flex:1 0 100%;margin:-10px 0 0;padding-left:46px;text-align:left}.py-sure{flex:1 0 100%;padding-left:46px}}
