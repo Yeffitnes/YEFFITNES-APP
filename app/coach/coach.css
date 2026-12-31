@@ -1795,3 +1795,32 @@ html{scroll-behavior:smooth;}
 .cl-hint svg{stroke:currentColor}
 .cl-hint.err{color:var(--danger)}
 .ss-btn.join{color:var(--ink);background:#fff;border-color:#fff}
+
+/* 31-dic (0074): molestias. */
+.pc-what{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:2px;font-size:13.5px}
+.pc-lvl{padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;line-height:1.6;color:var(--text);border:1px solid var(--line)}
+.pc-lvl.l2{color:var(--accent);border-color:rgba(212,26,64,.45)}
+.pc-lvl.l3{color:#fff;background:var(--accent);border-color:var(--accent)}
+.pc-ex{margin-top:3px;font-size:12.5px;line-height:1.45;color:var(--text-dim);overflow-wrap:anywhere}
+.pc-card .attn-ghost{display:inline-flex;align-items:center;gap:5px;text-decoration:none}
+.pc-line{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.card-tag+.pc-line{border-top:0}
+.pc-line .attn-body{flex:1;min-width:0}
+.pc-line.past{opacity:.8}
+.pc-more{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0;border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--text-dim);cursor:pointer}
+.pc-h{margin:16px 0 8px;font-size:13.5px;font-weight:700}
+.pc-find{width:100%;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);font:inherit;font-size:16px;background:#fff;color:var(--text)}
+.pc-t{margin:12px 0 6px;font-size:12px;font-weight:600;color:var(--text-dim)}
+.pc-none{margin:12px 0 0;font-size:13px;color:var(--text-dim)}
+.pc-opts{display:grid;gap:7px;margin-top:6px;max-height:252px;overflow:auto;padding:1px}
+.pc-opts button{display:flex;align-items:center;gap:11px;min-height:54px;padding:7px 11px;border-radius:13px;border:1px solid var(--line);background:#fff;font:inherit;text-align:left;color:var(--text);cursor:pointer}
+.pc-opts button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.pc-opts button>span:not(.pc-ph){flex:1;min-width:0;display:grid}
+.pc-opts b{font-size:13.5px;line-height:1.3;overflow-wrap:anywhere}
+.pc-opts small{font-size:12px;color:var(--text-dim)}
+.pc-opts svg{stroke:var(--accent);flex:none}
+.pc-ph{flex:0 0 38px;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--ink)}
+.pc-ph svg{stroke:#fff}
+.pc-info{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:var(--text-dim)}
+.pc-card>.pc-more{display:flex}
+@media (max-width:760px){.pc-card .dsh-row{flex-wrap:wrap;row-gap:10px}.pc-card .dsh-row .dsh-main{flex:1 0 100%;align-items:flex-start}.pc-card .dsh-row .fu-acts{width:100%;padding-left:52px;justify-content:flex-start}}

@@ -1,4 +1,13 @@
 # CHANGELOG
+## 2026-12-31 (3 de 5) - "Me duele" en un ejercicio
+Pedido de Cristian. **Necesita la migración 0074** (sin ella no sale el botón).
+- **Cliente:** en cada ejercicio de hoy, "Me duele": zona, qué tanto y una nota. Queda marcado, lo puede corregir o retirar. Con molestia fuerte o en el pecho sale una advertencia de salud. `components/portal/Pain.tsx`, `lib/pain.ts`.
+- **Yeff:** tarjeta "Molestias" en el panel (las más fuertes primero), campana, notificación y la historia en Entrenamiento de la ficha (`components/coach/PainCard.tsx`). "Atender" cambia el ejercicio en TODO el plan activo de ese cliente (primero los sustitutos aprobados, y buscador), le escribe, o solo lo marca atendido.
+- **Al cambiar:** se conservan series, descanso, orden y biserie; el peso queda vacío; las series ya hechas siguen en el historial con el nombre del ejercicio anterior.
+- Al cliente le sale la respuesta antes de su plan de hoy hasta que toca "Entendido".
+- Pruebas: `tests/e2e/duele.js`, `supabase/tests/rls_pain.sql`.
+Revertir: `git revert` de este commit; en la base, la cabecera de la 0074.
+
 ## 2026-12-31 (2 de 5) - "Entrar a la llamada"
 Pedido de Cristian. **Necesita la migración 0073** (sin ella no aparece nada nuevo).
 - **Yeff:** pega su enlace fijo una vez (Meet, Zoom, Teams…) desde el panel o la Agenda (`components/coach/CallLink.tsx`); acepta la invitación completa y se queda con el enlace. En sus sesiones le sale "Entrar" desde 15 min antes.

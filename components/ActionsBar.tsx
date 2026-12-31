@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { isToday, useSoonSessions } from "@/lib/sessions";
+import { useOpenPains } from "@/lib/pain";
 import { useEffect, useRef, useState } from "react";
 import "@/app/messages.css";
 import { localDate, upcomingOnly, useUnseenActivity, useClients, useCoachAttention, useCoachReports, useMe, useMyBookings, useTodayReport } from "@/lib/queries";
@@ -31,7 +32,7 @@ function useItems(side: "client" | "coach"): Item[] {
   const wantsReport = side === "client" && hasFeature(me.data?.features, "daily_report");
   const rep = useTodayReport(cid, today, wantsReport && boot), bookings = useMyBookings(cid);
   // Lo del coach solo se pide en el panel del coach (antes el portal del cliente también lo pedía y lo repetía cada minuto).
-  const coach = side === "coach", hab = useHabitBoard(coach && boot), clients = useClients(coach), reports = useCoachReports(coach), activity = useUnseenActivity(coach), attn = useCoachAttention(coach), freqs = useFeatureRequests(coach), wsums = usePendingWeekSums(coach), soon = useSoonSessions(coach);
+  const coach = side === "coach", hab = useHabitBoard(coach && boot), clients = useClients(coach), reports = useCoachReports(coach), activity = useUnseenActivity(coach), attn = useCoachAttention(coach), freqs = useFeatureRequests(coach), wsums = usePendingWeekSums(coach), soon = useSoonSessions(coach), pains = useOpenPains(coach);
   const items: Item[] = [], n = unread.data ?? 0;
   if (n > 0) items.push({ key: "msg", text: side === "coach" ? `${n} mensaje${n === 1 ? "" : "s"} sin leer` : `Tu coach te escribió (${n} sin leer)`, href: side === "coach" ? "/coach/mensajes" : "/inicio/mensajes" });
   if (side === "client") {
@@ -57,6 +58,8 @@ function useItems(side: "client" | "coach"): Item[] {
     // "No puedo ir" (0072): urgente mientras la sesión siga reservada.
     const cant = (soon.data ?? []).filter((s) => s.reply === "no" && new Date(s.startsAt).getTime() > Date.now());
     if (cant.length) items.unshift({ key: "cant", hot: true, href: "/coach#sesiones", text: cant.length === 1 ? `${cant[0].clientName} no puede ir a su sesión de ${isToday(cant[0].startsAt) ? "hoy" : "mañana"}` : `${cant.length} clientes no pueden ir a su sesión` });
+    const pn = pains.data ?? [];   // "Me duele" (0074)
+    if (pn.length) items.unshift({ key: "pain", hot: true, href: "/coach#molestias", text: pn.length === 1 ? `${pn[0].clientName}: le molesta en ${pn[0].exercise}` : `${pn.length} molestias de clientes por atender` });
     if (ws.length) items.unshift({ key: "wsum", hot: true, href: "/coach#resumenes", text: ws.length === 1 ? `${ws[0].name} completó su semana ${ws[0].n}: envíale el resumen` : `${ws.length} resúmenes de semana por enviar` });
     if (reqs.length) items.unshift({ key: "req", hot: true, href: "/coach#solicitudes", text: reqs.length === 1 ? `${reqs[0].name}: ${reqs[0].text.charAt(0).toLowerCase()}${reqs[0].text.slice(1)}` : `${reqs.length} solicitudes de clientes${pending ? ` (${pending} nuevo${pending === 1 ? "" : "s"} esperando plan)` : ""}` });
     // "Necesitan tu atención" (29-oct): urgentes por contactar y lo que falta configurar, también en la campanita.

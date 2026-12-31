@@ -1938,3 +1938,34 @@ body.has-rest-dock .main{padding-bottom:440px}
 .join-note.light{color:var(--text-dim)}
 .sess-row:has(.join-btn),.sess-row:has(.join-note){flex-wrap:wrap}
 .sess-soon .join-btn ~ .srep{display:none}   /* a 15 min de la llamada, un solo botón: entrar (la respuesta sigue en Agenda) */
+
+/* 31-dic (0074): "Me duele". */
+.pn-open svg{width:13px;height:13px;fill:none;stroke:var(--accent)}
+.ex-pain{color:var(--accent)}
+.pn-strip,.pn-news{display:flex;align-items:flex-start;gap:11px;flex-wrap:wrap}
+.pn-strip{margin:6px 0 12px;padding:12px;border-radius:14px;background:#F6F7FA;border:1px solid var(--line)}
+.pn-strip.l3{background:rgba(212,26,64,.06);border-color:rgba(212,26,64,.4)}
+.pn-ic{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:10px;color:#fff;background:radial-gradient(120% 160% at 0% 0%,rgba(247,37,75,.6),transparent 62%),var(--ink)}
+.pn-ic svg{stroke:currentColor}
+.pn-txt{flex:1 1 170px;min-width:0}
+.pn-txt b{display:block;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.pn-txt small{display:block;margin-top:2px;font-size:12.5px;line-height:1.45;color:var(--text-dim);overflow-wrap:anywhere}
+.pn-acts{flex:1 0 100%;display:flex;gap:8px}
+.pn-acts button{flex:1;min-height:40px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-size:13px;font-weight:700;color:var(--text);cursor:pointer}
+.pn-news{margin:0 0 14px;padding:14px;border-radius:18px;color:#fff;background:radial-gradient(420px 240px at 0% 0%,rgba(247,37,75,.34),transparent 62%),var(--ink);border:1px solid rgba(247,37,75,.45)}
+.pn-news .pn-ic{background:rgba(255,255,255,.1)}
+.pn-news .pn-txt small{color:rgba(255,255,255,.74)}
+.pn-ok{flex:none;align-self:center;min-height:40px;padding:0 15px;border-radius:12px;border:0;background:#fff;color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.pn-areas{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pn-areas button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font:inherit;font-size:13.5px;font-weight:600;color:var(--text);cursor:pointer}
+.pn-areas button[aria-pressed=true],.pn-levels button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.pn-q{margin:18px 0 8px;font-size:13px;font-weight:700}
+.pn-levels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pn-levels button{display:grid;justify-items:start;gap:2px;padding:11px 10px;border-radius:14px;border:1px solid var(--line);background:#fff;font:inherit;text-align:left;color:var(--text);cursor:pointer}
+.pn-levels b{font-size:13.5px}
+.pn-levels small{font-size:11.5px;line-height:1.3;color:var(--text-dim)}
+.pn-levels i{display:flex;gap:3px;margin-bottom:5px}
+.pn-levels em{width:14px;height:4px;border-radius:4px;background:var(--line)}
+.pn-levels em.on{background:var(--accent)}
+.pn-alarm{margin:12px 0 0;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.45;background:rgba(212,26,64,.07);border:1px solid rgba(212,26,64,.3);color:var(--text)}
+#pn-note{font-family:inherit}

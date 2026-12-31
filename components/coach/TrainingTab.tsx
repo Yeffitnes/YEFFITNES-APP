@@ -1,4 +1,5 @@
 "use client";
+import { ClientPains } from "./PainCard";
 import { CountMode } from "./RoutineForm";
 import { DurationInput } from "./DurationInput";
 import { durText } from "@/lib/duration";
@@ -50,6 +51,7 @@ export function TrainingTab({ clientId, clientName }: { clientId: string; client
   const build = buildSel ?? (!!active && !wdays.length);   // plan vacío: "Armar la semana" ya abierto
   return (
     <div className="tp">
+      <ClientPains clientId={clientId} />
       <section className="tp-hero">
         <div className="tp-eyebrow">Plan de entrenamiento</div>
         {active ? (<>

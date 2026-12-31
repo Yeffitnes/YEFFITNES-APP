@@ -26,6 +26,7 @@ import { ReportCard } from "./ReportCard";
 import { TrainingGuide } from "./TrainingGuide";
 import { FeaturedVideo, NutritionTodayCard, ObjectiveCard, ProgressCard, SessionCard } from "./HoySide";
 import { SessionSoon } from "./SessionSoon";
+import { PainButton, PainNews, usePainOf } from "./Pain";
 import { AvisosBar, TodayPlan, type TrainStatus } from "./TodayPlan";
 import { CHECK_ICON } from "./icons";
 import { VideoModal, PLAY_PATH, warmYoutube } from "./VideoModal";
@@ -111,6 +112,7 @@ export function HoyView() {
       </div>
       </DayHero>
       {/* 16-dic (pedido de Cristian): lo primero es el plan de hoy. Los avisos van debajo y una línea arriba dice cuántos hay. */}
+      {cid && <PainNews cid={cid} />}
       <AvisosBar />
       <TodayPlan cid={cid} features={me.data?.features ?? []} train={train}
         training={me.data && !me.data.features.includes("training") ? <FeatureGate features={me.data.features} feature="training" name={name}><span /></FeatureGate>
@@ -151,7 +153,7 @@ const effective = (i: PlanItem, o?: SwapOptions): PlanItem & { from?: string } =
   return { ...i, name: s.to, image: a?.image ?? null, instructions: a?.instructions ?? null, videoRef: a?.videoRef ?? null, muscle: a?.muscle ?? null, equipment: a?.equipment ?? null, weight: null, from: s.from };
 };
 function Routine({ cid, day, title, items: planned, log, logs, today, guide, program, index, total }: { program?: string; index: number; total: number; cid: string; day: PlanDay; title: string; items: PlanItem[]; log?: WorkoutLog; logs: WorkoutLog[]; today: string; guide: boolean }) {
-  const swapOpts = useSwapOptions(cid, today), items = planned.map((i) => effective(i, swapOpts.data));
+  const painOf = usePainOf(cid), swapOpts = useSwapOptions(cid, today), items = planned.map((i) => effective(i, swapOpts.data));
   // Todos los ejercicios empiezan cerrados (pedido de Cristian, 28-oct): el cliente abre el que va a hacer.
   const [open, setOpen] = useState<string | null>(null), [editing, setEditing] = useState(false), [video, setVideo] = useState<PlanItem | null>(null), [teaser, setTeaser] = useState<"yt" | "personal" | null>(null), [pic, setPic] = useState<PlanItem | null>(null);
   const [effort, setEffort] = useState(log?.effort ?? 0), [note, setNote] = useState(log?.note ?? ""), [unfold, setUnfold] = useState(false), [just, setJust] = useState<JustSaved | null>(null);
@@ -255,9 +257,9 @@ function Routine({ cid, day, title, items: planned, log, logs, today, guide, pro
         const row = (i: (typeof items)[number], letter?: number) => (
         <div key={i.id}>
           <div className={`ex-row${doneNow(i) ? " done" : ""}`} role="button" tabIndex={0} aria-expanded={open === i.id} onClick={() => setOpen(open === i.id ? null : i.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(open === i.id ? null : i.id); } }}>
-            <div className="ex-check" dangerouslySetInnerHTML={{ __html: CHECK_ICON }} /><ExPic image={i.image} name={i.name} size={40} className="sm" onClick={() => setPic(i)} /><div className="ex-body2"><div className="ex-name">{letter !== undefined && <SsLetter k={letter} />}{i.name}{i.from && <small className="ex-swapped"><Icon name="swap" size={11} />en lugar de {i.from}</small>}</div><div className="ex-meta">{saved(i.id).length}/{i.sets} · {i.sets}×{i.reps}{i.weight ? ` · ${i.weight} kg` : ""}</div></div>
+            <div className="ex-check" dangerouslySetInnerHTML={{ __html: CHECK_ICON }} /><ExPic image={i.image} name={i.name} size={40} className="sm" onClick={() => setPic(i)} /><div className="ex-body2"><div className="ex-name">{letter !== undefined && <SsLetter k={letter} />}{i.name}{i.from && <small className="ex-swapped"><Icon name="swap" size={11} />en lugar de {i.from}</small>}{painOf(i.id) && <small className="ex-swapped ex-pain"><Icon name="pain" size={11} />Molestia avisada</small>}</div><div className="ex-meta">{saved(i.id).length}/{i.sets} · {i.sets}×{i.reps}{i.weight ? ` · ${i.weight} kg` : ""}</div></div>
           </div>
-          {open === i.id && <div className="ex-panel"><SwapBar cid={cid} item={i} alts={swapOpts.data?.alts[i.id] ?? []} today={today} locked={closed} hasSets={saved(i.id).length > 0} />{i.videoRef && <button className="tech-link" onClick={() => setVideo(i)}><svg viewBox="0 0 20 20"><path d={PLAY_PATH} /></svg>Ver técnica</button>}{i.seconds != null ? <TimedSets cid={cid} item={i} today={today} saved={saved(i.id)} locked={closed} single={inSuperset(i)} onFocus={(n) => { if (!anySet) markStart(cid, today); setFocus({ item: i, start: n }); }} /> : Array.from({ length: i.sets }, (_, k) => <SetRow key={`${k}-${i.name}`} hint={guide && !anySet && k === 0} cid={cid} item={i} n={k + 1} today={today} saved={saved(i.id).find((s) => s.setNumber === k + 1)} locked={closed} onSaved={(setNumber, reps, weight) => onSetSaved(i, setNumber, reps, weight)} />)}{i.seconds == null && <RepTip item={i} just={just} />}</div>}
+          {open === i.id && <div className="ex-panel"><SwapBar cid={cid} item={i} alts={swapOpts.data?.alts[i.id] ?? []} today={today} locked={closed} hasSets={saved(i.id).length > 0} />{i.videoRef && <button className="tech-link" onClick={() => setVideo(i)}><svg viewBox="0 0 20 20"><path d={PLAY_PATH} /></svg>Ver técnica</button>} <PainButton cid={cid} itemId={i.id} exercise={i.name} hasAlts={!closed && !saved(i.id).length && !i.from && !!swapOpts.data?.alts[i.id]?.length} />{i.seconds != null ? <TimedSets cid={cid} item={i} today={today} saved={saved(i.id)} locked={closed} single={inSuperset(i)} onFocus={(n) => { if (!anySet) markStart(cid, today); setFocus({ item: i, start: n }); }} /> : Array.from({ length: i.sets }, (_, k) => <SetRow key={`${k}-${i.name}`} hint={guide && !anySet && k === 0} cid={cid} item={i} n={k + 1} today={today} saved={saved(i.id).find((s) => s.setNumber === k + 1)} locked={closed} onSaved={(setNumber, reps, weight) => onSetSaved(i, setNumber, reps, weight)} />)}{i.seconds == null && <RepTip item={i} just={just} />}</div>}
         </div>);
         return b.items.length > 1 ? <SsGroup key={b.start} items={b.items}>{b.items.map((i, k) => row(i, k))}</SsGroup> : row(b.items[0]);
       })}</div>

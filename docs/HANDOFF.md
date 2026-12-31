@@ -158,6 +158,7 @@ Lo lento al elegir un vídeo de cámara en iPhone es la **conversión del propio
 - **31-dic:** la sesión de hoy o mañana es lo primero de Hoy (antes del saludo). Landing con capturas nuevas; **le faltan el número de WhatsApp (comprobado en Vercel) y fotos de Yeff** (los vídeos son privados y la portada guardada es de 64 px: las fotos las manda Cristian). Prueba nueva `landing.js`.
 - **31-dic, cinco mejoras (Cristian: "todas menos la 6, una por una"):** 1) confirmar la sesión (0072, `SessionSoon.tsx`, `ReplyTag`). "No puedo" NO cancela: lo decide Yeff.
 - **31-dic:** 2) "Entrar a la llamada" (0073, `lib/call.ts`, `CallLink.tsx`, `JoinCall`): un enlace fijo de Yeff para todas las sesiones.
+- **31-dic:** 3) "Me duele" (0074, `lib/pain.ts`, `Pain.tsx`, `PainCard.tsx`). `resolve_pain` cambia el ejercicio poniendo una fila nueva y quitando la vieja, para no mezclar series.
 - Por revisar en iPhone: la barra de la hora sale clara y difuminada encima de la app; en el cronómetro se puso fondo oscuro (`html.fx-open`), falta confirmar que ayude.
 - `ficha_design.js` pasó 3 de 3 sola: la falla intermitente de hidratación no se reprodujo y sigue sin explicación.
 - **25-dic: `all.sh` completo, corrido.** Todo bien salvo dos: `cramped.js` (área de toque de un enlace, corregida) y `cat_video.js` (la prueba no esperaba a la ventana, corregida); las dos se repitieron solas y pasan. Volver a correrlo antes de "fusiona" si hay más cambios.

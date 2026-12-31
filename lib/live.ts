@@ -11,8 +11,8 @@ import type { WorkoutLog } from "@/lib/queries";
 // cada persona lo que sus políticas RLS le dejan ver. Como respaldo, al volver a la app (celular desbloqueado, pestaña al frente)
 // se vuelve a leer todo lo que cambia seguido, por si la conexión en vivo se cortó mientras estaba en segundo plano.
 type Row = Record<string, unknown>;
-const CLIENT_KEYS = [["my-nudges"], ["logs"], ["my-bookings"], ["first-call"], ["coach-cancels"], ["materials"], ["announcements"], ["thread"], ["unread"], ["report"], ["me"], ["records"], ["workout-count"], ["habits"]];
-const COACH_KEYS = [["coach-upcoming"], ["feature-requests"], ["recent-logs"], ["client-logs"], ["coach-reports"], ["activity"], ["activity-today"], ["activity-unseen"], ["coach-attention"], ["advice-feed"], ["coach-slots"], ["client-bookings"], ["nudges"], ["threads"], ["unread"], ["clients"], ["records"], ["habits"], ["meal-logs-range"], ["report-days"], ["workout-count"]];
+const CLIENT_KEYS = [["my-nudges"], ["logs"], ["my-bookings"], ["first-call"], ["coach-cancels"], ["materials"], ["announcements"], ["thread"], ["unread"], ["report"], ["me"], ["records"], ["workout-count"], ["habits"], ["my-pains"], ["my-call"]];
+const COACH_KEYS = [["pains"], ["coach-upcoming"], ["feature-requests"], ["recent-logs"], ["client-logs"], ["coach-reports"], ["activity"], ["activity-today"], ["activity-unseen"], ["coach-attention"], ["advice-feed"], ["coach-slots"], ["client-bookings"], ["nudges"], ["threads"], ["unread"], ["clients"], ["records"], ["habits"], ["meal-logs-range"], ["report-days"], ["workout-count"]];
 
 function batcher(qc: QueryClient, ms: number) {
   const pending = new Set<string>(); let t: ReturnType<typeof setTimeout> | null = null;
@@ -45,6 +45,8 @@ export function useLiveSync(side: "client" | "coach", clientId?: string) {
           inv(["my-bookings", clientId!], ["first-call", clientId!], ["coach-cancels", clientId!], ["open-slots"]);
           if (p.new?.status === "cancelled" && p.new?.cancelled_by === "coach") say("Yeff canceló una de tus sesiones");
         })
+        // "Me duele" (0074): Yeff respondió o cambió el ejercicio → se relee también el plan.
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "pain_reports", filter: f }, (p: { new: Row }) => { inv(["my-pains", clientId!]); if (p.new?.status === "resolved" && !p.new?.client_seen_at) { inv(["plans-of", clientId!], ["swap-options", clientId!]); if (p.new?.changed_to || p.new?.coach_note) say("Yeff respondió a tu molestia"); } })
         .subscribe();
     } else {
       ch = c.channel("live-coach")
@@ -55,6 +57,7 @@ export function useLiveSync(side: "client" | "coach", clientId?: string) {
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "nudges" }, () => inv(["nudges"]))
         // Solicitudes de clientes (22-nov, 0058): cliente nuevo, "Solicitar acceso" o pedir una función que su plan no incluye.
         .on("postgres_changes", { event: "*", schema: "public", table: "feature_requests" }, (p: { eventType?: string }) => { inv(["feature-requests"]); if (p.eventType === "INSERT") say("Un cliente te pidió algo"); })
+        .on("postgres_changes", { event: "*", schema: "public", table: "pain_reports" }, (p: { eventType?: string }) => { inv(["pains"]); if (p.eventType === "INSERT") say("A un cliente le duele algo"); })
         .on("postgres_changes", { event: "*", schema: "public", table: "clients" }, () => inv(["clients"]))
         .subscribe();
     }
