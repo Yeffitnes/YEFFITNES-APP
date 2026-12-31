@@ -22,7 +22,7 @@ import { NutritionTab } from "./NutritionTab";
 import { ThreadView } from "@/components/ui/ThreadView";
 import { hhmm } from "@/lib/dates";
 import { TodayCard } from "./TodayCard";
-import { CancelModal, type CancelTarget } from "./AgendaView";
+import { CancelModal, type CancelTarget } from "./CancelModal";
 import { useNow } from "@/lib/use-now";
 import { ProgressPanels } from "@/components/portal/ProgressPanels";
 const TABS = ["Hoy", "Resumen", "Entrenamiento", "Nutrición", "Progreso", "Mensajes", "Agenda", "Notas privadas"];
@@ -134,7 +134,7 @@ function AgendaTab({ clientId, first }: { clientId: string; first: string }) {
       {data.map((b) => {
         const ended = new Date(b.startsAt).getTime() + b.duration * 60_000 <= now.getTime(), st = b.status === "confirmed" && ended ? "completed" : b.status;
         return <div key={b.id} className={`info-list-row bk-row ${st}`}><span style={{ fontWeight: 700 }}>{new Date(b.startsAt).toLocaleDateString("es", { weekday: "short", day: "numeric", month: "short" })} · {hhmm(b.startsAt)}</span><span style={{ color: "var(--text-dim)" }}>{b.capacity > 1 ? "Clase grupal · " : ""}{b.duration} min{b.bookedBy === "coach" ? " · la agendaste tú" : ""}</span>
-          <span className="bk-st">{BK[st] ?? st}</span>
+          <span className="bk-st">{st === "confirmed" && b.reply ? (b.reply === "yes" ? "Confirmó que va" : "Dijo que no puede") : st === "confirmed" ? "Reservada" : BK[st] ?? st}</span>
           {st === "confirmed" && <button type="button" className="bk-cancel" onClick={() => setCancel({ bookingId: b.id, clientName: name, startsAt: b.startsAt })}>Cancelar</button>}</div>;
       })}
       {cancel && <CancelModal t={cancel} onClose={() => setCancel(null)} />}

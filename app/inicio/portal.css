@@ -1891,3 +1891,36 @@ body.has-rest-dock .main{padding-bottom:440px}
 .sess-soon-txt span strong{color:#fff}
 .sess-soon-btn{height:40px;padding:0 14px;font-size:13px}
 @media (max-width:420px){.sess-soon-acts{padding-left:0}.sess-soon-acts>*{flex:1}.sess-soon-acts .sess-soon-btn{justify-content:center}}
+
+/* 31-dic (0072): confirmar la sesión. En la tarjeta de Hoy (oscura) y en "Tus próximas sesiones" (.light, clara). */
+.sess-soon{flex-wrap:wrap}
+.sess-soon .sess-soon-txt{flex:1 1 200px}
+.srep{flex:1 0 100%;display:flex;align-items:center;gap:8px}
+.srep-btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 14px;border-radius:14px;font:inherit;font-size:14.5px;font-weight:700;color:#fff;cursor:pointer;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);transition:transform .12s ease,opacity .2s}
+.srep-btn:active:not(:disabled){transform:scale(.97)}
+.srep-btn:disabled{opacity:.6}
+.srep-btn.yes{color:var(--ink);background:#fff;border-color:#fff;box-shadow:0 10px 24px -12px rgba(255,255,255,.55)}
+.srep-btn svg{stroke:currentColor;flex:none}
+.srep.done{gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+.srep-ic{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;color:var(--ink);background:#fff}
+.srep-ic.no{color:#fff;background:var(--accent)}
+.srep-ic svg{stroke:currentColor}
+.srep-msg{flex:1;min-width:0;font-size:13.5px;line-height:1.35;color:#fff}
+.srep-msg b{display:block;font-weight:700}
+.srep-msg small{display:block;margin-top:2px;font-size:12.5px;color:rgba(255,255,255,.68);overflow-wrap:anywhere}
+.srep-chg{flex:none;min-height:36px;padding:0 10px;border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:rgba(255,255,255,.85);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.srep.light .srep-btn{min-height:42px;font-size:13.5px;color:var(--text);background:#fff;border-color:var(--line)}
+.srep.light .srep-btn.yes{color:#fff;background:radial-gradient(120% 220% at 0% 0%,rgba(247,37,75,.5),transparent 62%),var(--ink);border-color:var(--ink);box-shadow:none}
+.srep.light.done{background:#F6F7FA;border-color:var(--line)}
+.srep.light .srep-ic{color:#fff;background:var(--ink)}
+.srep.light .srep-ic.no{background:var(--accent)}
+.srep.light .srep-msg{color:var(--text)}
+.srep.light .srep-msg small{color:var(--text-dim)}
+.srep.light .srep-chg{color:var(--text)}
+.sess-row:has(.srep){flex-wrap:wrap}
+.sess-tag.off{background:rgba(212,26,64,.1);color:var(--accent)}
+.srep-why{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.srep-why button{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font:inherit;font-size:13.5px;font-weight:600;color:var(--text);cursor:pointer}
+.srep-why button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+@media (min-width:421px){.sess-soon .srep{flex:1 0 100%}.sess-soon .srep-btn{flex:0 1 220px}}
+#cant-more{font-family:inherit}

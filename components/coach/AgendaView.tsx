@@ -4,11 +4,13 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { db } from "@/lib/supabase/browser";
 import Link from "next/link";
-import { KIND_LABEL, useCancelBooking, useClients, useCoachAttention, useCoachBook, useCoachSlots, usePublishSlots, useRemoveSlot, useUpcomingSessions, weekBounds, type CoachSlot, type UpcomingSession } from "@/lib/queries";
+import { KIND_LABEL, useClients, useCoachAttention, useCoachBook, useCoachSlots, usePublishSlots, useRemoveSlot, useUpcomingSessions, weekBounds, type CoachSlot, type UpcomingSession } from "@/lib/queries";
 import { useWorkspaceId } from "@/components/Providers";
 import { Modal, Skeleton } from "@/components/ui/Modal";
 import { DAYLONG, DAY3, dayIdx, hhmm, sameDay, weekDays, weekLabel } from "@/lib/dates";
 import { useNow } from "@/lib/use-now";
+import { ReplyTag } from "./ReplyTag";
+import { CancelModal, type CancelTarget } from "./CancelModal";
 // Semana (desplazamiento desde la actual) de una fecha "aaaa-mm-dd": para mostrar el día recién publicado.
 const offsetOf = (date: string) => { const d = new Date(`${date}T12:00`), mon = weekBounds(0).from; return Math.floor((d.getTime() - mon.getTime()) / (7 * 86_400_000)); };
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -42,12 +44,12 @@ export function AgendaView() {
                 <div className="day-col-body">
                   {ds.map((s) => { const past = ended(s); return s.capacity > 1
                     ? <div key={s.id} className={`slot-card confirmed${past ? " past" : ""}`}><div className="slot-time">{hhmm(s.startsAt)} · {s.bookings.length}/{s.capacity} cupos{past && <span className="slot-past">Ya pasó</span>}</div>
-                        {s.bookings.map((b) => <div key={b.id} className="slot-client" style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>{b.clientName}{!past && <button title="Quitar de la clase" aria-label={`Quitar a ${b.clientName} de la clase`} style={{ background: "none", border: 0, cursor: "pointer" }} onClick={() => setCancel(target(s, b))}>×</button>}</div>)}
+                        {s.bookings.map((b) => <div key={b.id} className="slot-client" style={{ display: "flex", justifyContent: "space-between", gap: 6 }}><span>{b.clientName} {!past && <ReplyTag reply={b.reply} quiet />}</span>{!past && <button title="Quitar de la clase" aria-label={`Quitar a ${b.clientName} de la clase`} style={{ background: "none", border: 0, cursor: "pointer" }} onClick={() => setCancel(target(s, b))}>×</button>}</div>)}
                         {!s.bookings.length && <div className="slot-client" style={{ opacity: 0.6 }}>Sin inscritos</div>}
                         <div className="slot-type">Clase grupal · {KIND_LABEL[s.kind]} · {s.duration} min</div>
                         {!s.bookings.length && !past && <div className="slot-actions"><button aria-label="Quitar horario" disabled={remove.isPending} onClick={() => remove.mutate(s.id)}>×</button></div>}</div>
                     : s.booking
-                    ? <div key={s.id} className={`slot-card confirmed${past ? " past" : ""}`}><div className="slot-time">{hhmm(s.startsAt)}{past && <span className="slot-past">Ya pasó</span>}</div><div className="slot-client">{s.booking.clientName}</div><div className="slot-type">{KIND_LABEL[s.kind]} · {s.duration} min</div>
+                    ? <div key={s.id} className={`slot-card confirmed${past ? " past" : ""}`}><div className="slot-time">{hhmm(s.startsAt)}{past && <span className="slot-past">Ya pasó</span>}</div><div className="slot-client">{s.booking.clientName}</div>{!past && <ReplyTag reply={s.booking.reply} quiet />}<div className="slot-type">{KIND_LABEL[s.kind]} · {s.duration} min</div>
                         {!past && <div className="slot-actions"><button title="Cancelar sesión" aria-label={`Cancelar sesión de ${s.booking.clientName}`} onClick={() => setCancel(target(s, s.booking!))}>×</button></div>}</div>
                     : past ? <div key={s.id} className="slot-available past">{hhmm(s.startsAt)} · Sin reservar</div>
                     : <div key={s.id} className="slot-available">{hhmm(s.startsAt)} · Disponible <button aria-label="Quitar horario" disabled={remove.isPending} onClick={() => remove.mutate(s.id)}>×</button></div>; })}
@@ -149,7 +151,7 @@ function UpcomingPanel({ onClose, onCancel }: { onClose: () => void; onCancel: (
               {xs.map((x) => (
                 <div key={x.bookingId} className="ag-row">
                   <span className="ag-time">{hhmm(x.startsAt)}</span>
-                  <Link href={`/coach/clientes/${x.clientId}?tab=Agenda`} className="ag-main" onClick={onClose}><b>{x.clientName}</b><small>{KIND_LABEL[x.kind]} · {x.duration} min{x.capacity > 1 ? " · clase grupal" : ""}{x.by === "coach" ? " · la agendaste tú" : ""}</small></Link>
+                  <Link href={`/coach/clientes/${x.clientId}?tab=Agenda`} className="ag-main" onClick={onClose}><b>{x.clientName}</b><ReplyTag reply={x.reply} quiet /><small>{KIND_LABEL[x.kind]} · {x.duration} min{x.capacity > 1 ? " · clase grupal" : ""}{x.by === "coach" ? " · la agendaste tú" : ""}</small></Link>
                   <button type="button" className="ag-x" aria-label={`Cancelar la sesión de ${x.clientName}`} title="Cancelar sesión" onClick={() => onCancel({ bookingId: x.bookingId, clientName: x.clientName, startsAt: x.startsAt })}><Icon name="close" size={12} /></button>
                 </div>))}
             </div>))}
@@ -176,21 +178,5 @@ function WaitingFirstCall({ onPublish }: { onPublish: () => void }) {
         <p>No tienes horarios de llamada inicial libres{waiting.length > 1 ? ` (${waiting.slice(0, 3).join(", ")}${waiting.length > 3 ? "…" : ""})` : ""}. Publica algunos para que puedan reservar.</p></div>
       <button type="button" className="primary-btn" onClick={onPublish}>Publicar horarios</button>
     </div>
-  );
-}
-// Jeff cancela la sesión de un cliente (desde la Agenda o desde la ficha del cliente): el horario queda libre otra vez y al cliente
-// le llega una notificación y un aviso en su pantalla Hoy, con el motivo si Jeff lo escribe (0041: el motivo queda guardado).
-export type CancelTarget = { bookingId: string; clientName: string; startsAt: string };
-export function CancelModal({ t, onClose }: { t: CancelTarget; onClose: () => void }) {
-  const cancel = useCancelBooking(), [why, setWhy] = useState("");
-  const go = () => cancel.mutate({ id: t.bookingId, reason: why }, { onSuccess: () => {
-    void fetch("/api/push/booking-cancel", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ bookingId: t.bookingId, reason: why }) }).catch(() => {});
-    onClose();
-  } });
-  return (
-    <Modal title="Cancelar sesión" sub={`${t.clientName} · ${DAYLONG[dayIdx(new Date(t.startsAt))]} ${new Date(t.startsAt).getDate()} a las ${hhmm(t.startsAt)}. El horario queda libre otra vez y a tu cliente le llega un aviso para que reserve otro.`} onClose={onClose}>
-      <div className="modal-field"><label htmlFor="cw">Motivo para tu cliente (opcional)</label><input id="cw" maxLength={120} value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Ej. Me surgió un imprevisto, perdona." /></div>
-      <div className="modal-actions"><button className="modal-btn ghost" onClick={onClose}>Conservar</button><button className="modal-btn danger" disabled={cancel.isPending} onClick={go}>{cancel.isPending ? "Cancelando…" : "Sí, cancelar sesión"}</button></div>
-    </Modal>
   );
 }

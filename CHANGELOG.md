@@ -1,4 +1,13 @@
 # CHANGELOG
+## 2026-12-31 (1 de 5) - El cliente confirma su sesión: "Ahí estaré" o "No puedo"
+Pedido de Cristian. **Necesita la migración 0072** (sin ella todo sigue como antes: no salen los botones).
+- **Cliente:** en la tarjeta de la sesión (Hoy) y en "Tus próximas sesiones" (Agenda). "No puedo" pide un motivo opcional. Se puede cambiar hasta que empiece. `components/portal/SessionSoon.tsx`, `useAnswerBooking` en `lib/sessions.ts`.
+- **"No puedo" no cancela la sesión:** desde el 29-oct el cambio lo decide Yeff. Él la ve en rojo con el motivo y tiene "Cancelar y liberar" (con el aviso al cliente que ya existía).
+- **Yeff:** quién confirmó en el panel, "Próximas sesiones", la semana y la ficha (`ReplyTag`); el "no puede" también en la campana y como notificación (`/api/push/booking-answer`). `CancelModal` pasó a su propio archivo.
+- **Recordatorios:** a quien no ha respondido le piden confirmar; a quien no puede ya no se le recuerda; el resumen de Yeff dice cuántos confirmaron.
+- Pruebas: `tests/e2e/confirmar.js`, `supabase/tests/rls_confirm.sql`.
+Revertir: `git revert` de este commit; en la base, la cabecera de la 0072.
+
 ## 2026-12-31 - La sesión de mañana, lo primero de Hoy; landing revisada y al día
 Pedido de Cristian.
 - **Cliente:** si tiene sesión hoy o mañana, la tarjeta sale antes que todo en Hoy, más grande y con la fecha como hoja de calendario. Desde el 16-dic había quedado abajo, en "Para ti" (`HoyView.tsx`, `SessionSoon` en `HoySide.tsx`, final de `portal.css`).

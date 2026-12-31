@@ -10,7 +10,7 @@ import { useNow } from "@/lib/use-now";
 import { useProfile } from "@/components/Providers";
 import { FeatureGate } from "@/components/FeatureGate";
 import { KIND_LABEL } from "@/lib/queries";
-import { DAY3, dayIdx, hhmm } from "@/lib/dates";
+import { DAY3, hhmm } from "@/lib/dates";
 import { todayWeekday } from "@/lib/week";
 import { VideoModal, warmYoutube } from "./VideoModal";
 import { BunnyModal, prefetchPlay } from "@/components/ui/BunnyModal";
@@ -111,27 +111,6 @@ export function FeaturedVideo() {
       })}
       {shown?.ytId && <VideoModal ytId={shown.ytId} title={shown.title} sub={shown.category} onClose={() => setShown(null)} />}
       {shown && !shown.ytId && shown.priv && <BunnyModal param={`material=${shown.id}`} title={shown.title} sub={shown.category} onClose={() => setShown(null)} />}
-    </div>
-  );
-}
-
-// Sesión de hoy o de mañana, arriba de todo en Hoy (22-nov, noche: pedido de Cristian, "que sea lo primero que le salga"). Se
-// queda hasta que la sesión termina. Con "Agregar a mi calendario" para que el celular también se la recuerde.
-export function SessionSoon({ cid }: { cid: string }) {
-  const { data: raw } = useMyBookings(cid), now = useNow(), b = upcomingOnly(raw, now)[0];
-  if (!b) return null;
-  const d0 = new Date(now); d0.setHours(0, 0, 0, 0); const d1 = new Date(b.startsAt); d1.setHours(0, 0, 0, 0);
-  const k = Math.round((d1.getTime() - d0.getTime()) / 86_400_000); if (k > 1) return null;
-  const start = new Date(b.startsAt).getTime(), live = start <= now.getTime(), mins = Math.round((start - now.getTime()) / 60_000);
-  const when = live ? "Ahora" : k === 0 ? (mins <= 90 ? `En ${mins} min` : "Hoy") : "Mañana";
-  return (
-    <div className="sess-soon" role="status">
-      <span className="sess-soon-d" aria-hidden><small>{DAY3[dayIdx(d1)]}</small><b>{d1.getDate()}</b></span>
-      <div className="sess-soon-txt">
-        <b>{live ? "Tu sesión con Yeff es ahora" : `${when} tienes sesión con Yeff`}</b>
-        <span><strong>{hhmm(b.startsAt)}</strong> · {KIND_LABEL[b.kind] ?? "Sesión"} · {b.duration} min</span>
-      </div>
-      <div className="sess-soon-acts"><AddToCalendar s={b} label="Calendario" className="sess-soon-btn" /><Link href="/inicio/agenda" className="sess-soon-btn ghost">Ver</Link></div>
     </div>
   );
 }

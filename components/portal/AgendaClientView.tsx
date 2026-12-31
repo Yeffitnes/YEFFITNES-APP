@@ -11,6 +11,7 @@ import { useNow } from "@/lib/use-now";
 import { useProfile } from "@/components/Providers";
 import { DAY3, hhmm, sameDay, weekDays, weekLabel } from "@/lib/dates";
 import { Icon } from "@/components/ui/Icon";
+import { SessionReply } from "./SessionSoon";
 // Cuánto le queda al cliente para cancelar (decisión de Cristian, 29-oct): 10 min desde que reservó, y solo lo que reservó él.
 const cancelLeft = (b: MyBooking, now: Date) => (b.bookedBy !== "client" || !b.createdAt ? 0 : Math.max(0, new Date(b.createdAt).getTime() + CANCEL_WINDOW_MS - now.getTime()));
 export function AgendaClientView() {
@@ -66,10 +67,11 @@ export function AgendaClientView() {
             {mine.data && !upcoming.length && <div className="sess-empty-note">Aún no tienes sesiones reservadas. Elige un horario en el calendario.</div>}
             <div style={{ marginTop: 6 }}>{upcoming.map((b) => { const d = new Date(b.startsAt), left = cancelLeft(b, now), live = d.getTime() <= now.getTime();
               return (<div key={b.id} className="sess-row"><div className="sess-date"><div className="dow">{DAY3[(d.getDay() + 6) % 7]}</div><div className="dnum">{d.getDate()}</div></div>
-                <div className="sess-body"><div className="sess-time">{hhmm(d)} — {b.duration} min</div><div className="sess-type">{KIND_LABEL[b.kind]}{b.bookedBy === "coach" ? " · Agendada por Yeff" : ""}</div></div><span className="sess-tag">{live ? "Ahora" : "Confirmada"}</span>
+                <div className="sess-body"><div className="sess-time">{hhmm(d)} — {b.duration} min</div><div className="sess-type">{KIND_LABEL[b.kind]}{b.bookedBy === "coach" ? " · Agendada por Yeff" : ""}</div></div><span className={`sess-tag${b.reply === "no" ? " off" : ""}`}>{live ? "Ahora" : b.reply === "no" ? "No puedes" : b.canReply && b.reply !== "yes" ? "Reservada" : "Confirmada"}</span>
                 <div className="sess-acts"><AddToCalendar s={b} label="Calendario" />
                 {left > 0 ? <button className="mini-btn ghost" disabled={cancel.isPending} onClick={() => cancel.mutate(b.id)} title="Solo puedes cancelar en los 10 minutos siguientes a reservar">Cancelar ({Math.ceil(left / 60_000)} min)</button>
-                  : !live && <Link className="mini-btn ghost" href={changeSessionLink(when(b.startsAt))}>Pedir cambio a Yeff</Link>}</div></div>); })}</div>
+                  : !live && <Link className="mini-btn ghost" href={changeSessionLink(when(b.startsAt))}>Pedir cambio a Yeff</Link>}</div>
+                {!live && <SessionReply b={b} cid={cid} light />}</div>); })}</div>
           </div>
         </div>
       </div>

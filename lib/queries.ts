@@ -550,6 +550,7 @@ const AG_ERR: Record<string, string> = {
   slot_taken: "Ese horario acaba de ser reservado por otra persona. Elige otro.", slot_unavailable: "Ese horario ya no está disponible. Elige otro.",
   already_has_booking: "Ya tienes una sesión reservada. Si quieres cambiarla, escríbele a Yeff.", too_late: "Faltan menos de 24 horas: escribe a tu coach para cambiarla.",
   cancel_closed: "Ya pasaron los 10 minutos para cancelar. Escríbele a Yeff para cambiarla.",
+  already_started: "Esta sesión ya empezó.", not_confirmed: "Esta sesión ya no está reservada.",
   not_active: "Tu cuenta aún no está activa.", has_booking: "Ese hueco tiene una reserva: primero cancela la reserva.",
 };
 export const agendaError = (e: unknown) => { const m = (e as { message?: string })?.message ?? ""; const k = Object.keys(AG_ERR).find((x) => m.includes(x)); return k ? AG_ERR[k] : "No pudimos completar la acción. Revisa tu conexión e inténtalo de nuevo."; };
@@ -564,16 +565,21 @@ export const useOpenSlots = (offset: number) => useQuery({ queryKey: ["open-slot
   return (data as { id: string; starts_at: string; duration_min: number; kind: string; taken: boolean; mine: boolean; capacity: number; booked: number }[]).map((s) => ({ id: s.id, startsAt: s.starts_at, duration: s.duration_min, kind: s.kind, taken: s.taken, mine: s.mine, capacity: s.capacity, booked: s.booked }));
 } });
 // createdAt y bookedBy (29-oct): el cliente puede cancelar solo en los 10 min siguientes a reservar lo que reservó él.
-export type MyBooking = { id: string; startsAt: string; duration: number; kind: string; createdAt?: string; bookedBy?: string };
+// reply (0072): lo que respondió el cliente ("yes" va, "no" no puede); canReply = la base ya tiene la 0072.
+export type BookingReply = "yes" | "no" | null;
+export type MyBooking = { id: string; startsAt: string; duration: number; kind: string; createdAt?: string; bookedBy?: string; reply?: BookingReply; note?: string | null; canReply?: boolean };
 export const CANCEL_WINDOW_MS = 10 * 60_000;
 export const sessionEnded = (b: { startsAt: string; duration: number }, now = new Date()) => new Date(b.startsAt).getTime() + b.duration * 60_000 <= now.getTime();
 // Lo que ya terminó NO es "próxima sesión" aunque la pantalla lleve horas abierta: filtrar con la hora actual (useNow) al pintar.
 export const upcomingOnly = <T extends { startsAt: string; duration: number }>(l: T[] | undefined, now = new Date()) => (l ?? []).filter((b) => !sessionEnded(b, now));
 export const useMyBookings = (clientId: string) => useQuery({ queryKey: ["my-bookings", clientId], staleTime: 20_000, enabled: !!clientId, queryFn: async (): Promise<MyBooking[]> => {
-  const { data, error } = await db().from("bookings").select("id,created_at,booked_by,availability_slots(starts_at,duration_min,kind)").eq("client_id", clientId).eq("status", "confirmed"); if (error) throw error;
-  return (data as unknown as { id: string; created_at: string; booked_by: string; availability_slots: { starts_at: string; duration_min: number; kind: string } | null }[])
+  const q = (extra: string) => db().from("bookings").select(`id,created_at,booked_by${extra},availability_slots(starts_at,duration_min,kind)`).eq("client_id", clientId).eq("status", "confirmed");
+  let { data, error } = await q(",client_reply,client_reply_note"), can = true;
+  if (error && missingColumn(error)) { ({ data, error } = await q("")); can = false; }   // base sin la 0072
+  if (error) throw error;
+  return (data as unknown as { id: string; created_at: string; booked_by: string; client_reply?: BookingReply; client_reply_note?: string | null; availability_slots: { starts_at: string; duration_min: number; kind: string } | null }[])
     .filter((b) => b.availability_slots && !sessionEnded({ startsAt: b.availability_slots.starts_at, duration: b.availability_slots.duration_min }))
-    .map((b) => ({ id: b.id, startsAt: b.availability_slots!.starts_at, duration: b.availability_slots!.duration_min, kind: b.availability_slots!.kind, createdAt: b.created_at, bookedBy: b.booked_by }))
+    .map((b) => ({ id: b.id, startsAt: b.availability_slots!.starts_at, duration: b.availability_slots!.duration_min, kind: b.availability_slots!.kind, createdAt: b.created_at, bookedBy: b.booked_by, reply: b.client_reply ?? null, note: b.client_reply_note ?? null, canReply: can }))
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 } });
 // Sesiones que Jeff le canceló al cliente en los últimos 7 días (aviso en Hoy aunque no le haya llegado la notificación).
@@ -613,19 +619,21 @@ export function useCancelBooking() {
       coachBookingPush(id, "cancelled"); },   // si cancela el coach, la base no devuelve a nadie
     onSuccess: () => toast("Sesión cancelada"), onError: (e) => toast(agendaError(e), true), onSettled: inv });
 }
-export type ClientBookingRow = { id: string; startsAt: string; duration: number; kind: string; status: string; capacity: number; bookedBy?: string };
+export type ClientBookingRow = { id: string; startsAt: string; duration: number; kind: string; status: string; capacity: number; bookedBy?: string; reply?: BookingReply };
 export const useClientBookings = (clientId: string) => useQuery({ queryKey: ["client-bookings", clientId], staleTime: 30_000, enabled: !!clientId, queryFn: async (): Promise<ClientBookingRow[]> => {
-  const { data, error } = await db().from("bookings").select("id,status,booked_by,availability_slots(starts_at,duration_min,kind,capacity)").eq("client_id", clientId); if (error) throw error;
-  return (data as unknown as { id: string; status: string; booked_by: string; availability_slots: { starts_at: string; duration_min: number; kind: string; capacity: number } | null }[]).filter((b) => b.availability_slots)
-    .map((b) => ({ id: b.id, status: b.status, bookedBy: b.booked_by, startsAt: b.availability_slots!.starts_at, duration: b.availability_slots!.duration_min, kind: b.availability_slots!.kind, capacity: b.availability_slots!.capacity })).sort((a, b) => b.startsAt.localeCompare(a.startsAt));
+  const q = (extra: string) => db().from("bookings").select(`id,status,booked_by${extra},availability_slots(starts_at,duration_min,kind,capacity)`).eq("client_id", clientId);
+  let { data, error } = await q(",client_reply"); if (error && missingColumn(error)) ({ data, error } = await q("")); if (error) throw error;   // base sin la 0072
+  return (data as unknown as { id: string; status: string; booked_by: string; client_reply?: BookingReply; availability_slots: { starts_at: string; duration_min: number; kind: string; capacity: number } | null }[]).filter((b) => b.availability_slots)
+    .map((b) => ({ id: b.id, status: b.status, bookedBy: b.booked_by, reply: b.client_reply ?? null, startsAt: b.availability_slots!.starts_at, duration: b.availability_slots!.duration_min, kind: b.availability_slots!.kind, capacity: b.availability_slots!.capacity })).sort((a, b) => b.startsAt.localeCompare(a.startsAt));
 } });
-export type CoachBooking = { id: string; clientName: string; by: string };
+export type CoachBooking = { id: string; clientName: string; by: string; reply: BookingReply };
 export type CoachSlot = { id: string; startsAt: string; duration: number; kind: string; capacity: number; bookings: CoachBooking[]; booking: CoachBooking | null };
 export const useCoachSlots = (offset: number) => useQuery({ queryKey: ["coach-slots", offset], staleTime: 20_000, refetchInterval: 60_000, queryFn: async (): Promise<CoachSlot[]> => {
   const { from, to } = weekBounds(offset);
-  const { data, error } = await db().from("availability_slots").select("id,starts_at,duration_min,kind,capacity,bookings(id,status,booked_by,clients(profiles(full_name)))").eq("status", "open").gte("starts_at", from.toISOString()).lt("starts_at", to.toISOString()).order("starts_at"); if (error) throw error;
-  type Raw = { id: string; starts_at: string; duration_min: number; kind: string; capacity: number; bookings: { id: string; status: string; booked_by: string; clients: { profiles: { full_name: string } | null } | null }[] };
-  return (data as unknown as Raw[]).map((s) => { const bs = s.bookings.filter((x) => x.status === "confirmed").map((b) => ({ id: b.id, clientName: b.clients?.profiles?.full_name || "Cliente", by: b.booked_by }));
+  const q = (extra: string) => db().from("availability_slots").select(`id,starts_at,duration_min,kind,capacity,bookings(id,status,booked_by${extra},clients(profiles(full_name)))`).eq("status", "open").gte("starts_at", from.toISOString()).lt("starts_at", to.toISOString()).order("starts_at");
+  let { data, error } = await q(",client_reply"); if (error && missingColumn(error)) ({ data, error } = await q("")); if (error) throw error;   // base sin la 0072
+  type Raw = { id: string; starts_at: string; duration_min: number; kind: string; capacity: number; bookings: { id: string; status: string; booked_by: string; client_reply?: BookingReply; clients: { profiles: { full_name: string } | null } | null }[] };
+  return (data as unknown as Raw[]).map((s) => { const bs = s.bookings.filter((x) => x.status === "confirmed").map((b) => ({ id: b.id, clientName: b.clients?.profiles?.full_name || "Cliente", by: b.booked_by, reply: b.client_reply ?? null }));
     return { id: s.id, startsAt: s.starts_at, duration: s.duration_min, kind: s.kind, capacity: s.capacity, bookings: bs, booking: bs[0] ?? null }; });
 } });
 // 22-nov (0059): antes se insertaba con "si ya existe, ignóralo": un horario quitado (sigue guardado como 'cancelled') no volvía al
@@ -647,15 +655,16 @@ export function usePublishSlots(workspaceId: string) {
     onSettled: inv });
 }
 // Sesiones reservadas que aún no pasan (todas, no solo las de la semana): la lista "Sesiones pendientes" de la Agenda (22-nov).
-export type UpcomingSession = { bookingId: string; slotId: string; startsAt: string; duration: number; kind: string; capacity: number; clientId: string; clientName: string; by: string };
+export type UpcomingSession = { bookingId: string; slotId: string; startsAt: string; duration: number; kind: string; capacity: number; clientId: string; clientName: string; by: string; reply: BookingReply };
 export const useUpcomingSessions = () => useQuery({ queryKey: ["coach-upcoming"], staleTime: 20_000, refetchInterval: 60_000, queryFn: async (): Promise<UpcomingSession[]> => {
   const since = new Date(Date.now() - 4 * 3600_000).toISOString();
-  const { data, error } = await db().from("availability_slots").select("id,starts_at,duration_min,kind,capacity,bookings(id,status,booked_by,client_id,clients(profiles(full_name)))").eq("status", "open").gte("starts_at", since).order("starts_at").limit(500);
+  const q = (extra: string) => db().from("availability_slots").select(`id,starts_at,duration_min,kind,capacity,bookings(id,status,booked_by,client_id${extra},clients(profiles(full_name)))`).eq("status", "open").gte("starts_at", since).order("starts_at").limit(500);
+  let { data, error } = await q(",client_reply"); if (error && missingColumn(error)) ({ data, error } = await q(""));   // base sin la 0072
   if (error) throw error;
-  type Raw = { id: string; starts_at: string; duration_min: number; kind: string; capacity: number; bookings: { id: string; status: string; booked_by: string; client_id: string; clients: { profiles: { full_name: string } | null } | null }[] };
+  type Raw = { id: string; starts_at: string; duration_min: number; kind: string; capacity: number; bookings: { id: string; status: string; booked_by: string; client_id: string; client_reply?: BookingReply; clients: { profiles: { full_name: string } | null } | null }[] };
   const now = Date.now();
   return (data as unknown as Raw[]).filter((s) => new Date(s.starts_at).getTime() + s.duration_min * 60_000 > now).flatMap((s) => s.bookings.filter((b) => b.status === "confirmed").map((b) => ({
-    bookingId: b.id, slotId: s.id, startsAt: s.starts_at, duration: s.duration_min, kind: s.kind, capacity: s.capacity, clientId: b.client_id, clientName: b.clients?.profiles?.full_name || "Cliente", by: b.booked_by })));
+    bookingId: b.id, slotId: s.id, startsAt: s.starts_at, duration: s.duration_min, kind: s.kind, capacity: s.capacity, clientId: b.client_id, clientName: b.clients?.profiles?.full_name || "Cliente", by: b.booked_by, reply: b.client_reply ?? null })));
 } });
 export function useRemoveSlot() {
   const toast = useToast(), inv = useAgendaInvalidate();
