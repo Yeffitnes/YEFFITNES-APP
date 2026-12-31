@@ -10,6 +10,7 @@ import { Modal, Skeleton } from "@/components/ui/Modal";
 import { DAYLONG, DAY3, dayIdx, hhmm, sameDay, weekDays, weekLabel } from "@/lib/dates";
 import { useNow } from "@/lib/use-now";
 import { ReplyTag } from "./ReplyTag";
+import { CallLinkRow } from "./CallLink";
 import { CancelModal, type CancelTarget } from "./CancelModal";
 // Semana (desplazamiento desde la actual) de una fecha "aaaa-mm-dd": para mostrar el día recién publicado.
 const offsetOf = (date: string) => { const d = new Date(`${date}T12:00`), mon = weekBounds(0).from; return Math.floor((d.getTime() - mon.getTime()) / (7 * 86_400_000)); };
@@ -26,6 +27,7 @@ export function AgendaView() {
     <div>
       <div className="topbar"><div className="greeting"><div className="greeting-eyebrow">Agenda</div><h1>Agenda</h1><p className="greeting-sub">{data ? `${conf} ${conf === 1 ? "sesión confirmada" : "sesiones confirmadas"} · ${free} hueco${free === 1 ? "" : "s"} disponible${free === 1 ? "" : "s"} sin reservar` : "Cargando…"}</p></div>
         <div className="topbar-actions ag-actions"><UpcomingButton onOpen={() => setUp(true)} /><button className="ghost-btn" onClick={() => setAssign(true)}>Agendar cliente</button><button className="primary-btn" onClick={() => setPub(ymd(new Date()))}>Publicar disponibilidad</button></div></div>
+      <CallLinkRow light />
       <WaitingFirstCall onPublish={() => setPub(ymd(new Date()))} />
       {up && <UpcomingPanel onClose={() => setUp(false)} onCancel={setCancel} />}
       <div className="week-nav"><button className="week-nav-btn" aria-label="Semana anterior" onClick={() => setOff(off - 1)}><Icon name="chevronLeft" size={16} /></button><div className="week-nav-label">{weekLabel(from)}</div><button className="week-nav-btn" aria-label="Semana siguiente" onClick={() => setOff(off + 1)}><Icon name="chevron" size={16} /></button><button className="week-today-btn" onClick={() => { setOff(0); setSel(dayIdx(new Date())); }}>Hoy</button></div>

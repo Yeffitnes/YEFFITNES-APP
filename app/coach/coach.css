@@ -1775,3 +1775,23 @@ html{scroll-behavior:smooth;}
 .ss-why{order:2;flex:1 0 100%;margin:0;padding:9px 12px;border-radius:12px;font-size:12.5px;line-height:1.45;color:rgba(255,255,255,.85);background:rgba(247,37,75,.12);border:1px solid rgba(247,37,75,.35);overflow-wrap:anywhere}
 .ss-row.cant .ss-acts{order:3;width:100%;justify-content:flex-start}
 .slot-card .rp-tag{margin-top:4px;font-size:10.5px}
+
+/* 31-dic (0073): enlace de las llamadas. */
+.cl-row{display:flex;align-items:center;gap:11px;width:100%;margin:10px 0 0;padding:10px 12px;border-radius:14px;font:inherit;text-align:left;color:#fff;cursor:pointer;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
+.cl-row:hover{border-color:rgba(247,37,75,.55)}
+.cl-row.empty{border-style:dashed;border-color:rgba(247,37,75,.6)}
+.cl-ic{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.08)}
+.cl-ic svg{stroke:currentColor}
+.cl-txt{flex:1;min-width:0;display:grid;gap:1px}
+.cl-txt b{font-size:13.5px;line-height:1.3}
+.cl-txt small{font-size:12px;line-height:1.35;color:rgba(255,255,255,.62)}
+.cl-go{flex:none;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.cl-row.light{margin:0 0 16px;max-width:560px;color:var(--text);background:#fff;border-color:var(--line)}
+.cl-row.light.empty{border-color:rgba(212,26,64,.55)}
+.cl-row.light .cl-ic{color:#fff;background:radial-gradient(120% 160% at 0% 0%,rgba(247,37,75,.6),transparent 62%),var(--ink)}
+.cl-row.light .cl-txt small{color:var(--text-dim)}
+.cl-hint{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 0;font-size:13px;color:var(--text-dim)}
+.cl-hint a{color:var(--text);font-weight:700}
+.cl-hint svg{stroke:currentColor}
+.cl-hint.err{color:var(--danger)}
+.ss-btn.join{color:var(--ink);background:#fff;border-color:#fff}

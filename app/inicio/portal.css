@@ -1924,3 +1924,17 @@ body.has-rest-dock .main{padding-bottom:440px}
 .srep-why button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 @media (min-width:421px){.sess-soon .srep{flex:1 0 100%}.sess-soon .srep-btn{flex:0 1 220px}}
 #cant-more{font-family:inherit}
+
+/* 31-dic (0073): entrar a la llamada. */
+.join-btn{flex:1 0 100%;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 18px;border-radius:15px;font-size:16px;font-weight:700;color:var(--ink);background:#fff;text-decoration:none;box-shadow:0 0 0 0 rgba(255,255,255,.45);animation:joinp 2.2s ease-out infinite}
+.join-btn svg{stroke:var(--accent)}
+.join-btn:active{transform:scale(.98)}
+.join-btn.light{color:#fff;margin-top:4px;background:radial-gradient(120% 220% at 0% 0%,rgba(247,37,75,.5),transparent 62%),var(--ink);animation:none}
+.join-btn.light svg{stroke:#fff}
+@keyframes joinp{0%{box-shadow:0 0 0 0 rgba(255,255,255,.4)}70%,100%{box-shadow:0 0 0 12px rgba(255,255,255,0)}}
+@media (prefers-reduced-motion:reduce){.join-btn{animation:none}}
+.join-note{flex:1 0 100%;display:flex;align-items:center;gap:7px;margin:0;font-size:12.5px;line-height:1.4;color:rgba(255,255,255,.72)}
+.join-note svg{flex:none;stroke:currentColor}
+.join-note.light{color:var(--text-dim)}
+.sess-row:has(.join-btn),.sess-row:has(.join-note){flex-wrap:wrap}
+.sess-soon .join-btn ~ .srep{display:none}   /* a 15 min de la llamada, un solo botón: entrar (la respuesta sigue en Agenda) */

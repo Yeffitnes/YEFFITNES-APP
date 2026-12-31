@@ -1,4 +1,12 @@
 # CHANGELOG
+## 2026-12-31 (2 de 5) - "Entrar a la llamada"
+Pedido de Cristian. **Necesita la migración 0073** (sin ella no aparece nada nuevo).
+- **Yeff:** pega su enlace fijo una vez (Meet, Zoom, Teams…) desde el panel o la Agenda (`components/coach/CallLink.tsx`); acepta la invitación completa y se queda con el enlace. En sus sesiones le sale "Entrar" desde 15 min antes.
+- **Cliente:** en la tarjeta de la sesión y en Agenda, antes dice por dónde va a entrar y desde 15 min antes el botón "Entrar a la llamada" (`JoinCall`).
+- **Privacidad:** el enlace vive en `coach_settings`, que solo lee el coach; el cliente lo recibe de `my_call_url()` únicamente si está activo y tiene sesión en menos de 48 h.
+- Pruebas: `tests/e2e/llamada.js`, `supabase/tests/rls_call.sql`.
+Revertir: `git revert` de este commit; en la base, la cabecera de la 0073.
+
 ## 2026-12-31 (1 de 5) - El cliente confirma su sesión: "Ahí estaré" o "No puedo"
 Pedido de Cristian. **Necesita la migración 0072** (sin ella todo sigue como antes: no salen los botones).
 - **Cliente:** en la tarjeta de la sesión (Hoy) y en "Tus próximas sesiones" (Agenda). "No puedo" pide un motivo opcional. Se puede cambiar hasta que empiece. `components/portal/SessionSoon.tsx`, `useAnswerBooking` en `lib/sessions.ts`.

@@ -11,7 +11,7 @@ import { useNow } from "@/lib/use-now";
 import { useProfile } from "@/components/Providers";
 import { DAY3, hhmm, sameDay, weekDays, weekLabel } from "@/lib/dates";
 import { Icon } from "@/components/ui/Icon";
-import { SessionReply } from "./SessionSoon";
+import { JoinCall, SessionReply } from "./SessionSoon";
 // Cuánto le queda al cliente para cancelar (decisión de Cristian, 29-oct): 10 min desde que reservó, y solo lo que reservó él.
 const cancelLeft = (b: MyBooking, now: Date) => (b.bookedBy !== "client" || !b.createdAt ? 0 : Math.max(0, new Date(b.createdAt).getTime() + CANCEL_WINDOW_MS - now.getTime()));
 export function AgendaClientView() {
@@ -71,6 +71,7 @@ export function AgendaClientView() {
                 <div className="sess-acts"><AddToCalendar s={b} label="Calendario" />
                 {left > 0 ? <button className="mini-btn ghost" disabled={cancel.isPending} onClick={() => cancel.mutate(b.id)} title="Solo puedes cancelar en los 10 minutos siguientes a reservar">Cancelar ({Math.ceil(left / 60_000)} min)</button>
                   : !live && <Link className="mini-btn ghost" href={changeSessionLink(when(b.startsAt))}>Pedir cambio a Yeff</Link>}</div>
+                <JoinCall b={b} now={now} light />
                 {!live && <SessionReply b={b} cid={cid} light />}</div>); })}</div>
           </div>
         </div>
