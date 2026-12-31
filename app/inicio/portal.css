@@ -1879,3 +1879,5 @@ body.has-rest-dock .main{padding-bottom:440px}
   .p-head .act-btn{height:38px}
   .p-head .act-pop{right:-50px}
 }
+/* 30-dic: la foto del cliente en el menú de computador, también en negro con brillo rojo. */
+.sidebar .side-client .side-avatar{background:radial-gradient(120% 160% at 0% 0%,rgba(247,37,75,.6),transparent 62%),var(--ink);color:#fff}

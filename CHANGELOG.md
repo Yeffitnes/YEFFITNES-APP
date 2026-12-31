@@ -1,4 +1,11 @@
 # CHANGELOG
+## 2026-12-30 - Revisión completa de migraciones; foto del cliente en negro en computador
+Pedido de Cristian.
+- **`supabase/revisar_migraciones.sql`** (rehecho, solo lectura): antes miraba 10 migraciones y solo si algo existía. Ahora compara la base real con las 71 migraciones, pieza por pieza, y dice por cada una SI, NO, INCOMPLETA o CUBIERTA (una posterior la reemplazó); también lista lo que haya en la base y no venga de una migración. Lo genera `supabase/generar_revision.py`: correrlo al crear una migración, no editar el `.sql` a mano.
+- **Cliente (computador):** su foto del menú lateral, de rosado a negro con brillo rojo (`portal.css`). Paso nuevo en `encabezado.js`.
+- No necesita migración.
+Revertir: `git revert` de este commit.
+
 ## 2026-12-25 (tarde) - Encabezado del cliente en una sola fila; panel de Yeff sin rosado en computador
 Pedido de Cristian ("Hazlo").
 - **Cliente (celular y tablet):** mensajes y avisos pasan a la fila del logo, al lado de la foto (`.p-head` en `app/inicio/layout.tsx` y `portal.css`). La ventana de avisos se ancla al borde derecho y cabe desde 340 px. En computador queda como estaba.
