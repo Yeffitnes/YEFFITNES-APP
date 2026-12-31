@@ -39,6 +39,7 @@ const step = async (n, fn) => { try { console.log("OK  ", n, (await fn()) ?? "")
     const c = await (await ctxFor(b, "camila", false)).newPage(); watch(c, "camila", errs);   // computador: el celular de prueba tiene la pantalla obligatoria de avisos
     const calls = []; c.on("response", (r) => { if (r.url().includes("/api/push/booking-coach")) calls.push(r.status()); });
     await c.goto(`${U}/inicio/agenda`, { waitUntil: "networkidle" }); await c.waitForTimeout(1000);
+    const full = c.getByText("Calendario completo", { exact: true }); if (await full.count()) { await full.click(); await c.waitForTimeout(1200); }   // sin sesiones sale primero la agenda guiada (22-nov)
     for (let i = 0; i < 2 && !(await c.locator("button.slot:not([disabled])").count()); i++) { await c.getByRole("button", { name: "Semana siguiente" }).click(); await c.waitForTimeout(1200); }
     await c.screenshot({ path: `${S}/push_agenda_cliente.png`, fullPage: true });
     await c.locator("button.slot:not([disabled])").first().click(); await c.getByRole("button", { name: /Confirmar reserva/ }).click(); await c.waitForTimeout(2500);

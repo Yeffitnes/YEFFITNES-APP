@@ -1,4 +1,10 @@
 # CHANGELOG
+## 2026-12-30 (noche, 2) - Revisión completa antes de "fusiona"
+- **`all.sh`: 48 pruebas, 0 fallas.** Aparte, con claves de prueba: `push.js`, `push_coach.js`, `plan_cron.js`, `habits_cron.js` e `install_gate.js`, bien.
+- `push_coach.js` corregida: no contaba con la agenda guiada del 22-nov, que sale primero a quien no tiene sesiones. La app estaba bien.
+- Copias `respaldo_20261210_*`: ya estaban cerradas antes de correr `proteger_respaldos.sql` (resultado de Cristian). La base real tiene 39 ejercicios.
+Revertir: `git revert` de este commit.
+
 ## 2026-12-30 (noche) - Resultado de la revisión de migraciones: las 71 corridas; proteger las copias del 10-dic
 - **Resultado en la base real (consulta de Cristian, 30-dic):** las 71 migraciones están corridas y completas, 0070 y 0071 incluidas. Los ejercicios precargados (0040, 0045, 0046) no están porque Cristian los borró a propósito el 10-dic: **no volver a correr esas tres**.
 - **`supabase/proteger_respaldos.sql`** (nuevo, lo corre Cristian): cierra desde fuera las tablas `respaldo_20261210_*` sin tocar sus datos.
