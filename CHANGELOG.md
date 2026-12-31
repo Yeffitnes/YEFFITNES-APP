@@ -1,4 +1,12 @@
 # CHANGELOG
+## 2026-12-31 (4 de 5) - Compartir un logro
+Pedido de Cristian. No necesita migración.
+- **Desde dónde:** el resumen al terminar el entrenamiento, el aviso de récord y cada marca en Progreso ("Tus récords y logros").
+- **La imagen** (`lib/sharecard.ts`) se dibuja en el teléfono, con la marca: Historia (1080×1920, sin nada donde Instagram tapa) o Publicación (1080×1350). El cliente puede poner su propia foto de fondo y ocultar los pesos (en un récord sale el porcentaje que mejoró). **Ni los datos ni la foto se suben a ningún lado.**
+- `components/portal/ShareCard.tsx`: "Compartir" abre el menú del teléfono; "Guardar" la descarga. Donde no se puede compartir (computador) solo sale "Guardar imagen".
+- Prueba: `tests/e2e/compartir.js`.
+Revertir: `git revert` de este commit.
+
 ## 2026-12-31 (3 de 5) - "Me duele" en un ejercicio
 Pedido de Cristian. **Necesita la migración 0074** (sin ella no sale el botón).
 - **Cliente:** en cada ejercicio de hoy, "Me duele": zona, qué tanto y una nota. Queda marcado, lo puede corregir o retirar. Con molestia fuerte o en el pecho sale una advertencia de salud. `components/portal/Pain.tsx`, `lib/pain.ts`.

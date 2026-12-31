@@ -29,6 +29,7 @@ const PATHS = {
   back: <path d="M16 10H4M8.8 5.2L4 10l4.8 4.8" />,
   up: <path d="M10 15V5M5.5 9.5L10 5l4.5 4.5" />,
   down: <path d="M10 5v10M5.5 10.5L10 15l4.5-4.5" />,
+  share: <><path d="M10 12.4V3.6M6.8 6.6L10 3.4l3.2 3.2" /><path d="M6.4 9H5.2A1.2 1.2 0 0 0 4 10.2v5.1a1.2 1.2 0 0 0 1.2 1.2h9.6a1.2 1.2 0 0 0 1.2-1.2v-5.1A1.2 1.2 0 0 0 14.8 9h-1.2" /></>,
   pain: <path d="M11 3.4L5.6 11h4l-.8 5.6L14.4 9h-4l.6-5.6z" />,
   target: <><circle cx="10" cy="10" r="6.6" /><circle cx="10" cy="10" r="3.2" /><circle cx="10" cy="10" r=".6" fill="currentColor" /></>,
   megaphone: <><path d="M4 8.5v3l8 3.5V5L4 8.5z" /><path d="M6 11.7l.8 3.3h2" /><path d="M15 8.2a2.4 2.4 0 0 1 0 3.6" /></>,

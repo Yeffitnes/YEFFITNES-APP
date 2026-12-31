@@ -106,14 +106,15 @@ export function chime() { tick(); setTimeout(() => tick(true), 190); }
 
 // ---------- Récord ----------
 export type RecordHit = { exercise: string; weight: number; prev: number; at: number };
-export function RecordPop({ hit, onClose }: { hit: RecordHit | null; onClose: () => void }) {
+export function RecordPop({ hit, onClose, onShare }: { hit: RecordHit | null; onClose: () => void; onShare: (h: RecordHit) => void }) {
   useEffect(() => { if (!hit) return; const t = setTimeout(onClose, 6000); try { navigator.vibrate?.(60); } catch { /* nada */ } return () => clearTimeout(t); }, [hit, onClose]);
   if (!hit) return null;
   return toBody(
-    <button type="button" className="rec-pop gd-pop" role="status" onClick={onClose} aria-label="Cerrar">
+    <div className="rec-pop gd-pop" role="status" onClick={onClose}>
       <span className="rec-face" aria-hidden><GuideFace size={46} /></span>
       <span className="rec-txt"><small>Nuevo récord</small><b>{hit.exercise}: {kgTxt(hit.weight)}</b><span>Tu mejor marca era {kgTxt(hit.prev)}. Yeff lo verá en tu resumen de la semana.</span></span>
-    </button>
+      <button type="button" className="rec-share" aria-label="Compartir este récord" onClick={(e) => { e.stopPropagation(); onShare(hit); onClose(); }}><Icon name="share" size={18} /></button>
+    </div>
   );
 }
 

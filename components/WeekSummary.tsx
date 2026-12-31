@@ -6,14 +6,16 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { db } from "@/lib/supabase/browser";
 import { useClientLogs, useClientNutrition, useMeasures, useTrainingPlans } from "@/lib/queries";
-import { isNewRecord, lastNDays, useClientReportDays, useHabitSpecs, useHabits, useMealLogsRange, useRecords, useWorkoutCount, MILESTONES } from "@/lib/extras";
+import { isNewRecord, lastNDays, useClientReportDays, useHabitSpecs, useHabits, useMealLogsRange, useRecords, useWorkoutCount, MILESTONES, type Record_ } from "@/lib/extras";
 import { clientWeeks, spanText, weekdayDate, type WeekSpan } from "@/lib/clientweek";
 import { Icon } from "@/components/ui/Icon";
 import { totalText } from "@/lib/duration";
 import { Modal } from "@/components/ui/Modal";
 import { WeekReport } from "@/components/WeekReport";
+import dynamic from "next/dynamic";
 import { useSendWeek, useSentWeeks } from "@/lib/weeksum";
 import { fmtHabit, goalText, habitStats, isLowS, lowDaysS, lowWord, shortDay, valueOf } from "@/lib/habits";
+const ShareCard = dynamic(() => import("@/components/portal/ShareCard").then((m) => m.ShareCard), { ssr: false });
 
 const kg = (n: number) => `${String(Math.round(n * 10) / 10).replace(".", ",")} kg`;
 const dec = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
@@ -116,6 +118,7 @@ function SendWeek({ clientId, first, n, from, prev, again, onClose }: { clientId
 
 // Récords de cada ejercicio y logros por constancia (Progreso: cliente y ficha de Jeff).
 export function RecordsCard({ clientId, mode }: { clientId: string; mode: "coach" | "client" }) {
+  const [share, setShare] = useState<Record_ | null>(null);
   const recs = useRecords(clientId), count = useWorkoutCount(clientId), coach = mode === "coach", from = lastNDays(7)[0];
   if (recs.data === null) return null;   // 0043 sin correr
   const list = [...(recs.data ?? [])].sort((a, b) => b.on.localeCompare(a.on) || b.best - a.best);
@@ -127,7 +130,8 @@ export function RecordsCard({ clientId, mode }: { clientId: string; mode: "coach
       <div className="ach-row">{MILESTONES.map((m) => <span key={m} className={`ach${n >= m ? " on" : ""}`} title={n >= m ? "Logrado" : "Por lograr"}>{m}</span>)}</div>
       <p className="card-meta" style={{ margin: "6px 0 10px" }}>{next ? `${coach ? "Le" : `${got.length ? "¡Vas muy bien! " : ""}Te`} ${next - n === 1 ? "falta 1 rutina completa" : `faltan ${next - n} rutinas completas`} para llegar a ${next}.` : coach ? "Completó todos los logros." : "Completaste todos los logros. Impresionante."} Cuenta cuando {coach ? "hace" : "haces"} todos los ejercicios de la rutina con todas sus series.{coach && partial > 0 ? ` Además terminó ${partial} ${partial === 1 ? "entrenamiento" : "entrenamientos"} sin hacer la rutina completa.` : ""}</p>
       {recs.isPending ? <div className="sk" style={{ height: 60 }} /> : !list.length ? <p className="empty-note">{coach ? "Aún no hay series con peso registradas." : "Cuando registres series con peso, aquí verás tu mejor marca de cada ejercicio."}</p>
-        : <div className="rec-list">{list.slice(0, 12).map((r) => <div key={r.exercise} className="rec-row"><span className="rec-name">{r.exercise}{r.on >= from && isNewRecord(r) && <i className="rec-new">Nuevo</i>}</span><span className="rec-val">{kg(r.best)} × {r.reps}</span><span className="rec-date">{new Date(`${r.on}T12:00:00`).toLocaleDateString("es", { day: "numeric", month: "short" })}</span></div>)}</div>}
+        : <div className="rec-list">{list.slice(0, 12).map((r) => <div key={r.exercise} className="rec-row"><span className="rec-name">{r.exercise}{r.on >= from && isNewRecord(r) && <i className="rec-new">Nuevo</i>}</span><span className="rec-val">{kg(r.best)} × {r.reps}</span><span className="rec-date">{new Date(`${r.on}T12:00:00`).toLocaleDateString("es", { day: "numeric", month: "short" })}</span>{!coach && <button type="button" className="rec-go" aria-label={`Compartir tu marca en ${r.exercise}`} onClick={() => setShare(r)}><Icon name="share" size={16} /></button>}</div>)}</div>}
+      {share && <ShareCard onClose={() => setShare(null)} data={{ kind: "record", exercise: share.exercise, weight: share.best, prev: isNewRecord(share) ? share.prev : null, reps: share.reps, date: new Date(`${share.on}T12:00:00`).toLocaleDateString("es-CO", { day: "numeric", month: "long" }) }} />}
     </div>
   );
 }

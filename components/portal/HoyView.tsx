@@ -26,6 +26,7 @@ import { ReportCard } from "./ReportCard";
 import { TrainingGuide } from "./TrainingGuide";
 import { FeaturedVideo, NutritionTodayCard, ObjectiveCard, ProgressCard, SessionCard } from "./HoySide";
 import { SessionSoon } from "./SessionSoon";
+import dynamic from "next/dynamic";
 import { PainButton, PainNews, usePainOf } from "./Pain";
 import { AvisosBar, TodayPlan, type TrainStatus } from "./TodayPlan";
 import { CHECK_ICON } from "./icons";
@@ -145,6 +146,7 @@ export function HoyView() {
     </>
   );
 }
+const ShareCard = dynamic(() => import("./ShareCard").then((m) => m.ShareCard), { ssr: false });
 // Ejercicio que de verdad hace hoy (0044): si lo cambió por un sustituto, nombre, imagen, técnica y vídeo del sustituto.
 // El peso del plan era para el original: con el sustituto la casilla de peso queda vacía para que escriba el suyo.
 const effective = (i: PlanItem, o?: SwapOptions): PlanItem & { from?: string } => {
@@ -153,6 +155,7 @@ const effective = (i: PlanItem, o?: SwapOptions): PlanItem & { from?: string } =
   return { ...i, name: s.to, image: a?.image ?? null, instructions: a?.instructions ?? null, videoRef: a?.videoRef ?? null, muscle: a?.muscle ?? null, equipment: a?.equipment ?? null, weight: null, from: s.from };
 };
 function Routine({ cid, day, title, items: planned, log, logs, today, guide, program, index, total }: { program?: string; index: number; total: number; cid: string; day: PlanDay; title: string; items: PlanItem[]; log?: WorkoutLog; logs: WorkoutLog[]; today: string; guide: boolean }) {
+  const [shareRec, setShareRec] = useState<RecordHit | null>(null);
   const painOf = usePainOf(cid), swapOpts = useSwapOptions(cid, today), items = planned.map((i) => effective(i, swapOpts.data));
   // Todos los ejercicios empiezan cerrados (pedido de Cristian, 28-oct): el cliente abre el que va a hacer.
   const [open, setOpen] = useState<string | null>(null), [editing, setEditing] = useState(false), [video, setVideo] = useState<PlanItem | null>(null), [teaser, setTeaser] = useState<"yt" | "personal" | null>(null), [pic, setPic] = useState<PlanItem | null>(null);
@@ -242,7 +245,8 @@ function Routine({ cid, day, title, items: planned, log, logs, today, guide, pro
       {log?.completed && !editing && <button type="button" className="fold-close" onClick={() => setUnfold(false)}>Plegar <Icon name="up" size={13} /></button>}
       <OfflineBanner cid={cid} />
       <RestTimer rest={rest} onChange={setRest} />
-      <RecordPop hit={hit} onClose={() => setHit(null)} />
+      <RecordPop hit={hit} onClose={() => setHit(null)} onShare={setShareRec} />
+      {shareRec && <ShareCard onClose={() => setShareRec(null)} data={{ kind: "record", exercise: shareRec.exercise, weight: shareRec.weight, prev: shareRec.prev, date: new Date().toLocaleDateString("es-CO", { day: "numeric", month: "long" }) }} />}
       <DayTitle program={program} day={day} index={index} total={total} isToday done={!!log?.completed} />
       {!log?.completed && <LastTimeFeedback logs={logs} dayId={day.id} dayName={day.name} today={today} />}
       {day.hasPersonalVideo || day.videoRef ? <RoutineVideo personal={day.hasPersonalVideo} poster={day.hasPersonalVideo ? day.poster : ytThumb(day.videoRef)} onWarm={() => (day.hasPersonalVideo ? prefetchPlay(`day=${day.id}`) : warmYoutube())} onOpen={() => setTeaser(day.hasPersonalVideo ? "personal" : "yt")} /> : <RoutineVideo locked />}
